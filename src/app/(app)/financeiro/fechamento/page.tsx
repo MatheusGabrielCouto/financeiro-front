@@ -64,6 +64,7 @@ const FechamentoPage = async ({ searchParams }: FechamentoPageProps) => {
         installmentId: item.installmentId,
         recurringId: item.recurringId,
         plannedId: item.plannedId,
+        investmentContributionId: item.investmentContributionId,
       }))
 
     const plannedOpen = (details.plannedExpensesBreakdown ?? [])

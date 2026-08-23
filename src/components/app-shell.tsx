@@ -9,7 +9,7 @@ import { NexoMark } from "@/components/nexo-mark"
 import { QuickTransactionLauncher } from "@/components/quick-transaction-launcher"
 import { IconChevron, IconClose, IconSidebar } from "@/components/icons"
 import { getModuleAccentClasses } from "@/lib/module-accents"
-import { AREAS, findAreaByHref, type Area } from "@/lib/nav-registry"
+import { AREAS, findAreaByHref, isNavItemActive, type Area } from "@/lib/nav-registry"
 import { getPageMeta } from "@/lib/page-meta"
 import type { Category, User } from "@/lib/types"
 
@@ -24,9 +24,6 @@ const SIDEBAR_COLLAPSED_KEY = "nexo-sidebar-collapsed"
 const SIDEBAR_GROUPS_KEY = "nexo-sidebar-groups"
 const ACTIVE_AREA_KEY = "nexo-active-area"
 const DEFAULT_AREA_ID = AREAS[0].id
-
-const isItemActive = (pathname: string, href: string, isAreaHome: boolean) =>
-  isAreaHome ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
 
 const isImmersiveRoute = (pathname: string) =>
   pathname.startsWith("/financeiro/planejamento") ||
@@ -97,9 +94,7 @@ export const AppShell = ({
   useEffect(() => {
     const modules = activeArea.modules
     const activeModule = modules.find((module) =>
-      module.navItems.some((item) =>
-        isItemActive(pathname, item.href, item.href === activeArea.homeHref)
-      )
+      module.navItems.some((item) => isNavItemActive(pathname, item.href))
     )
     if (!activeModule) return
 
@@ -272,7 +267,7 @@ export const AppShell = ({
           if (module.navItems.length === 1) {
             const item = module.navItems[0]
             const Icon = item.icon
-            const active = isItemActive(pathname, item.href, item.href === activeArea.homeHref)
+            const active = isNavItemActive(pathname, item.href)
 
             return (
               <Link
@@ -357,11 +352,7 @@ export const AppShell = ({
                 <ul className={`space-y-1 ${isRail ? "" : "mt-1"}`}>
                   {module.navItems.map((item) => {
                     const Icon = item.icon
-                    const active = isItemActive(
-                      pathname,
-                      item.href,
-                      item.href === activeArea.homeHref
-                    )
+                    const active = isNavItemActive(pathname, item.href)
 
                     return (
                       <li key={item.href}>

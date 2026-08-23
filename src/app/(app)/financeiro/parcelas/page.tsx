@@ -62,6 +62,9 @@ const kindBadgeClass = (kind: PayableItem["kind"]) => {
   if (kind === "planned") {
     return "bg-amber-50 text-warning dark:bg-amber-950/40"
   }
+  if (kind === "investment") {
+    return "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+  }
   return "bg-teal-50 text-accent dark:bg-teal-950/40"
 }
 
@@ -115,6 +118,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
       if (tipo === "parcelas" && item.kind !== "installment") return false
       if (tipo === "fixas" && item.kind !== "recurring") return false
       if (tipo === "previstos" && item.kind !== "planned") return false
+      if (tipo === "investimentos" && item.kind !== "investment") return false
       return true
     })
 
@@ -144,6 +148,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
       { id: "parcelas", label: "Parcelas" },
       { id: "fixas", label: "Contas fixas" },
       { id: "previstos", label: "Previstos" },
+      { id: "investimentos", label: "Investimentos" },
     ]
 
     return (
@@ -162,7 +167,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                   {monthLabel}
                 </h1>
                 <p className="mt-2 text-sm text-slate-300">
-                  Parcelas, contas fixas e previstos — pague direto daqui ou
+                  Parcelas, contas, previstos e aportes — pague direto daqui ou
                   acompanhe no calendário.
                 </p>
               </div>
@@ -411,7 +416,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                 <p className="mx-auto mt-1 max-w-md text-sm text-muted">
                   {cardInvoiceAlerts.length > 0
                     ? `Há ${cardInvoiceAlerts.length} fatura(s) de cartão acima. Dívidas sem cartão, contas fixas e previstos aparecem aqui.`
-                    : `Não há parcelas, contas fixas nem gastos previstos em ${monthLabel}.`}
+                    : `Não há parcelas, contas, previstos nem aportes em ${monthLabel}.`}
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   {cardInvoiceAlerts.length > 0 ? (
@@ -557,6 +562,19 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                               loadingLabel="Pagando..."
                               variant="primary"
                               ariaLabel={`Pagar gasto previsto ${item.title}`}
+                            />
+                          ) : null}
+
+                          {item.status === "SCHEDULE" &&
+                          item.kind === "investment" &&
+                          item.investmentContributionId ? (
+                            <ProxyActionButton
+                              path={`/investment/contribution/${item.investmentContributionId}`}
+                              method="PATCH"
+                              label="Aportar"
+                              loadingLabel="Aportando..."
+                              variant="primary"
+                              ariaLabel={`Pagar aporte de ${item.title}`}
                             />
                           ) : null}
                         </div>

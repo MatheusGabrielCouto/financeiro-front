@@ -1,4 +1,4 @@
-import { IconCreditCard, IconDebts, IconUser } from "@/components/icons"
+import { IconCreditCard, IconDebts, IconTrendUp, IconUser } from "@/components/icons"
 import type { IconComponent } from "@/lib/nav-registry"
 import { findAreaByModuleId, findModuleByHref } from "@/lib/nav-registry"
 
@@ -16,6 +16,7 @@ export type PageMeta = {
 
 const DIVIDAS_HREF = "/financeiro/dividas"
 const CARTOES_HREF = "/financeiro/cartoes"
+const INVESTIMENTOS_HREF = "/financeiro/investimentos"
 
 export const getPageMeta = (pathname: string): PageMeta => {
   // Rotas dinâmicas/multi-nível que o registro plano de módulos não modela.
@@ -63,6 +64,28 @@ export const getPageMeta = (pathname: string): PageMeta => {
     }
   }
 
+  if (pathname.startsWith("/financeiro/investimentos/novo")) {
+    return {
+      title: "Novo investimento",
+      section: "Investimentos",
+      crumbs: [
+        { label: "Investimentos", href: INVESTIMENTOS_HREF, icon: IconTrendUp },
+        { label: "Novo" },
+      ],
+    }
+  }
+
+  if (pathname.startsWith("/financeiro/investimentos/")) {
+    return {
+      title: "Detalhe do investimento",
+      section: "Investimentos",
+      crumbs: [
+        { label: "Investimentos", href: INVESTIMENTOS_HREF, icon: IconTrendUp },
+        { label: "Detalhe" },
+      ],
+    }
+  }
+
   if (pathname.startsWith("/perfil")) {
     return {
       title: "Perfil",
@@ -82,10 +105,12 @@ export const getPageMeta = (pathname: string): PageMeta => {
   const appModule = findModuleByHref(pathname)
   if (appModule) {
     const item =
-      appModule.navItems.find(
-        (navItem) =>
-          pathname === navItem.href || pathname.startsWith(`${navItem.href}/`)
-      ) ?? appModule.navItems[0]
+      [...appModule.navItems]
+        .filter(
+          (navItem) =>
+            pathname === navItem.href || pathname.startsWith(`${navItem.href}/`)
+        )
+        .sort((a, b) => b.href.length - a.href.length)[0] ?? appModule.navItems[0]
     const area = findAreaByModuleId(appModule.id)
     const isModuleRoot = item.href === appModule.href
 

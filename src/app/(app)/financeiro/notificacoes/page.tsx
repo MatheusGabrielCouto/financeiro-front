@@ -70,6 +70,7 @@ const NotificacoesPage = async () => {
       plannedNext,
       amount,
       details,
+      nextDetails,
       projections,
       paymentReminders,
     ] = await Promise.all([
@@ -80,6 +81,7 @@ const NotificacoesPage = async () => {
       getPlannedExpenses({ month: nextMonth, year: nextYear }),
       getAmount(),
       getDetails(current.month, current.year),
+      getDetails(nextMonth, nextYear).catch(() => null),
       getFuturePurchaseProjections(),
       getPaymentReminders({ status: "OPEN" }).catch(() => []),
     ])
@@ -100,6 +102,10 @@ const NotificacoesPage = async () => {
       installments,
       recurringPayments,
       plannedExpenses,
+      investments: [
+        ...(details.investmentContributionsBreakdown ?? []),
+        ...(nextDetails?.investmentContributionsBreakdown ?? []),
+      ],
     })
 
     const openReminders = paymentReminders

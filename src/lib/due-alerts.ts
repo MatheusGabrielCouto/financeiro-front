@@ -1,5 +1,6 @@
 import type {
   DueAlert,
+  InvestmentContributionBreakdownItem,
   MonthInstallment,
   PlannedExpense,
   RecurringPayment,
@@ -47,11 +48,13 @@ export const buildDueAlerts = ({
   installments,
   recurringPayments,
   plannedExpenses = [],
+  investments = [],
   now = new Date(),
 }: {
   installments: MonthInstallment[]
   recurringPayments: RecurringPayment[]
   plannedExpenses?: PlannedExpense[]
+  investments?: InvestmentContributionBreakdownItem[]
   now?: Date
 }): DueAlert[] => {
   const today = startOfDay(now)
@@ -123,6 +126,23 @@ export const buildDueAlerts = ({
     })
   }
 
+  for (const item of investments) {
+    if (item.status !== "SCHEDULE") continue
+    const dueDate = startOfDay(new Date(item.dueDate))
+    const urgency = urgencyForDate(dueDate, today)
+    if (!urgency) continue
+
+    alerts.push({
+      id: `investment-${item.id}`,
+      title: item.title,
+      value: item.value,
+      dueDate: dueDate.toISOString(),
+      kind: "investment",
+      urgency,
+      href: `/financeiro/investimentos/${item.investmentId}`,
+    })
+  }
+
   const urgencyOrder: Record<DueAlert["urgency"], number> = {
     overdue: 0,
     today: 1,
@@ -147,6 +167,7 @@ export const urgencyLabel = (urgency: DueAlert["urgency"]) => {
 export const kindLabel = (kind: DueAlert["kind"]) => {
   if (kind === "recurring") return "Conta fixa"
   if (kind === "planned_expense") return "Gasto previsto"
+  if (kind === "investment") return "Investimento"
   return "Parcela"
 }
 

@@ -79,6 +79,7 @@ export const getPriorityNotificationCount = async () => {
       plannedNext,
       amount,
       details,
+      nextDetails,
       projections,
       openReminders,
     ] = await Promise.all([
@@ -89,6 +90,7 @@ export const getPriorityNotificationCount = async () => {
       getPlannedExpenses({ month: nextMonth, year: nextYear }),
       getAmount(),
       getDetails(current.month, current.year),
+      getDetails(nextMonth, nextYear).catch(() => null),
       getFuturePurchaseProjections(),
       getPaymentReminders({ status: "OPEN" }).catch(() => []),
     ])
@@ -103,6 +105,10 @@ export const getPriorityNotificationCount = async () => {
       installments: [...installmentsCurrent, ...installmentsNext],
       recurringPayments,
       plannedExpenses: [...plannedCurrent, ...plannedNext],
+      investments: [
+        ...(details.investmentContributionsBreakdown ?? []),
+        ...(nextDetails?.investmentContributionsBreakdown ?? []),
+      ],
     })
 
     const caixinhaAlerts = projections.filter((item) => {

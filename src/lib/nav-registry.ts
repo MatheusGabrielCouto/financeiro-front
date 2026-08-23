@@ -23,6 +23,7 @@ import {
   IconStudy,
   IconTarget,
   IconTransactions,
+  IconTrendUp,
   IconUser,
 } from "@/components/icons"
 
@@ -118,6 +119,18 @@ export const AREAS: Area[] = [
           { href: "/financeiro/receitas-fixas", label: "Receitas fixas", icon: IconTransactions },
           { href: "/financeiro/orcamento", label: "Orçamento", icon: IconBudget },
           { href: "/financeiro/categorias", label: "Categorias", icon: IconCategory },
+        ],
+      },
+      {
+        id: "investimentos",
+        label: "Investimentos",
+        description: "Aportes mensais e rendimento",
+        icon: IconTrendUp,
+        accent: "emerald",
+        href: "/financeiro/investimentos",
+        navItems: [
+          { href: "/financeiro/investimentos", label: "Meus investimentos", icon: IconTrendUp },
+          { href: "/financeiro/investimentos/novo", label: "Novo investimento", icon: IconTarget },
         ],
       },
     ],
@@ -243,6 +256,27 @@ export const findModuleById = (moduleId: string): AppModule | undefined =>
 
 const isPathMatch = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`)
+
+const AREA_HOME_HREFS = new Set(AREAS.map((area) => area.homeHref))
+
+const ALL_NAV_HREFS = ALL_MODULES.flatMap((appModule) =>
+  appModule.navItems.map((item) => item.href)
+)
+
+export const isNavItemActive = (pathname: string, href: string) => {
+  const matches = AREA_HOME_HREFS.has(href)
+    ? pathname === href
+    : isPathMatch(pathname, href)
+
+  if (!matches) return false
+
+  return !ALL_NAV_HREFS.some(
+    (other) =>
+      other !== href &&
+      other.length > href.length &&
+      isPathMatch(pathname, other)
+  )
+}
 
 export const findAreaByHref = (pathname: string): Area | undefined =>
   AREAS.find((area) => pathname === area.homeHref || pathname.startsWith(`${area.homeHref}/`))

@@ -85,6 +85,12 @@ export type DetailsSummary = {
   caixinhaWithdrawals: number
   caixinhaNetInMonth: number
   caixinhaTotal: number
+  investmentAportes?: number
+  investmentAportesPaid?: number
+  investmentAportesOpen?: number
+  investmentWithdrawals?: number
+  investmentNetInMonth?: number
+  investmentTotal?: number
   otherExpenses?: number
   netStructural?: number
   netExpected: number
@@ -630,6 +636,97 @@ export type CaixinhaBreakdownItem = {
   createdAt: string
 }
 
+export type InvestmentStatus = "ACTIVE" | "PAUSED" | "COMPLETED"
+
+export type InvestmentPlanMode = "MONTHLY_TERM" | "TARGET_MONTHLY" | "TARGET_TERM"
+
+export type InvestmentContribution = {
+  id: string
+  investmentId: string
+  order: number
+  dueDate: string
+  plannedAmount: number
+  status: InstallmentStatus
+  projectedYield: number
+  projectedBalance: number
+  actualYield: number | null
+  actualBalanceAfter: number | null
+  paidAt: string | null
+  createdAt: string
+}
+
+export type Investment = {
+  id: string
+  name: string
+  notes: string
+  planMode: InvestmentPlanMode
+  monthlyAmount: number
+  months: number
+  targetAmount: number | null
+  monthlyRate: number
+  dayOfMonth: number
+  startDate: string
+  initialAmount: number
+  currentAmount: number
+  totalContributed: number
+  totalYield: number
+  lastYieldAt: string | null
+  status: InvestmentStatus
+  userId: string
+  categoryId: string | null
+  category?: Category | null
+  contributions: InvestmentContribution[]
+  createdAt: string
+  updatedAt: string
+  paidCount: number
+  remainingCount: number
+  nextContribution: {
+    id?: string
+    dueDate: string
+    plannedAmount: number
+  } | null
+  projectedFinal: number
+  progress: number
+  annualRate: number
+}
+
+export type InvestmentContributionBreakdownItem = {
+  id: string
+  investmentId: string
+  title: string
+  value: number
+  dueDate: string
+  status: InstallmentStatus
+  order: number
+  totalInstallments: number
+  monthlyRate: number
+}
+
+export type CreateInvestmentBody = {
+  name: string
+  notes?: string
+  planMode: InvestmentPlanMode
+  monthlyAmount?: number
+  months?: number
+  years?: number
+  targetAmount?: number | null
+  monthlyRate: number
+  initialAmount?: number
+  dayOfMonth?: number
+  startDate?: string
+  categoryId?: string | null
+}
+
+export type UpdateInvestmentBody = {
+  name?: string
+  notes?: string
+  monthlyRate?: number
+  monthlyAmount?: number
+  status?: InvestmentStatus
+  categoryId?: string | null
+  targetAmount?: number | null
+}
+
 export type MonthDetails = {
   period: {
     month: number
@@ -644,6 +741,7 @@ export type MonthDetails = {
   expensesByCategory?: ExpenseByCategoryItem[]
   debtProjections?: DebtProjectionItem[]
   caixinhaBreakdown?: CaixinhaBreakdownItem[]
+  investmentContributionsBreakdown?: InvestmentContributionBreakdownItem[]
 }
 
 export type AmountResponse = {
@@ -1040,7 +1138,7 @@ export type DueAlert = {
   title: string
   value: number
   dueDate: string
-  kind: "installment" | "recurring" | "planned_expense"
+  kind: "installment" | "recurring" | "planned_expense" | "investment"
   urgency: "overdue" | "today" | "tomorrow" | "week"
   href: string
 }

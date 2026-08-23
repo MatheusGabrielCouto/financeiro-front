@@ -12,11 +12,12 @@ export type ClosingOverdueItem = {
   title: string
   value: number
   dueDate: string
-  kind: "installment" | "recurring" | "planned"
+  kind: "installment" | "recurring" | "planned" | "investment"
   href: string
   installmentId?: string
   recurringId?: string
   plannedId?: string
+  investmentContributionId?: string
 }
 
 export type ClosingReminderItem = {
@@ -237,6 +238,16 @@ export const FechamentoWizard = ({
                           loadingLabel="..."
                           variant="primary"
                           ariaLabel={`Pagar ${item.title}`}
+                        />
+                      ) : null}
+                      {item.investmentContributionId ? (
+                        <ProxyActionButton
+                          path={`/investment/contribution/${item.investmentContributionId}`}
+                          method="PATCH"
+                          label="Aportar"
+                          loadingLabel="..."
+                          variant="primary"
+                          ariaLabel={`Pagar aporte de ${item.title}`}
                         />
                       ) : null}
                       <Link

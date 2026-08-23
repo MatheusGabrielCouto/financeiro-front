@@ -7,6 +7,7 @@ export type MonthFlowBreakdown = {
   openRecurring: number
   openDebts: number
   openPlanned: number
+  openInvestments: number
   afterPaidOnly: number
   surplus: number
   structuralSurplus: number
@@ -37,7 +38,11 @@ export const buildMonthFlowBreakdown = (
     .filter((item) => item.status === "SCHEDULED")
     .reduce((sum, item) => sum + item.value, 0)
 
-  const openCommitments = openRecurring + openDebts + openPlanned
+  const openInvestments = (details.investmentContributionsBreakdown ?? [])
+    .filter((item) => item.status === "SCHEDULE")
+    .reduce((sum, item) => sum + item.value, 0)
+
+  const openCommitments = openRecurring + openDebts + openPlanned + openInvestments
 
   return {
     income,
@@ -46,6 +51,7 @@ export const buildMonthFlowBreakdown = (
     openRecurring,
     openDebts,
     openPlanned,
+    openInvestments,
     afterPaidOnly: income - paidExpenses,
     surplus: pickSurplus(details.summary),
     structuralSurplus:

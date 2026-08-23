@@ -49,7 +49,7 @@ type UpcomingItem = {
   title: string
   value: number
   dueDate: Date
-  kind: "installment" | "recurring" | "planned"
+  kind: "installment" | "recurring" | "planned" | "investment"
   status: "PAY" | "SCHEDULE"
   interestRate?: number
   interestRateType?: "MONTHLY" | "DAILY"
@@ -124,6 +124,7 @@ const loadFinanceHubData = async () => {
 
   const recurringBreakdown = details.recurringPaymentsBreakdown ?? []
   const plannedBreakdown = details.plannedExpensesBreakdown ?? []
+  const investmentBreakdown = details.investmentContributionsBreakdown ?? []
   const paidInstallments = details.debtsBreakdown.filter(
     (item) => item.status === "PAY"
   )
@@ -137,6 +138,12 @@ const loadFinanceHubData = async () => {
   const paidPlanned = plannedBreakdown.filter((item) => item.status === "PAID")
   const pendingPlanned = plannedBreakdown.filter(
     (item) => item.status === "SCHEDULED"
+  )
+  const paidInvestments = investmentBreakdown.filter(
+    (item) => item.status === "PAY"
+  )
+  const pendingInvestments = investmentBreakdown.filter(
+    (item) => item.status === "SCHEDULE"
   )
 
   const paidInstallmentsTotal = paidInstallments.reduce(
@@ -163,15 +170,30 @@ const loadFinanceHubData = async () => {
     (sum, item) => sum + item.value,
     0
   )
+  const paidInvestmentsTotal = paidInvestments.reduce(
+    (sum, item) => sum + item.value,
+    0
+  )
+  const pendingInvestmentsTotal = pendingInvestments.reduce(
+    (sum, item) => sum + item.value,
+    0
+  )
 
   const paidCommitments =
-    paidInstallmentsTotal + paidRecurringTotal + paidPlannedTotal
+    paidInstallmentsTotal +
+    paidRecurringTotal +
+    paidPlannedTotal +
+    paidInvestmentsTotal
   const scheduledTotal =
-    pendingInstallmentsTotal + pendingRecurringTotal + pendingPlannedTotal
+    pendingInstallmentsTotal +
+    pendingRecurringTotal +
+    pendingPlannedTotal +
+    pendingInvestmentsTotal
   const commitmentTotal =
     details.summary.debts +
     details.summary.recurringPayments +
-    (details.summary.plannedExpensesOpen ?? 0)
+    (details.summary.plannedExpensesOpen ?? 0) +
+    (details.summary.investmentAportes ?? 0)
   const monthIncome =
     details.summary.totalIncome ??
     details.summary.recurringIncome + (details.summary.outrasEntradas ?? 0)
@@ -192,7 +214,8 @@ const loadFinanceHubData = async () => {
   const pendingCount =
     pendingInstallments.length +
     pendingRecurring.length +
-    pendingPlanned.length
+    pendingPlanned.length +
+    pendingInvestments.length
 
   const upcomingItems: UpcomingItem[] = [
     ...pendingInstallments.map((item) => ({
@@ -230,6 +253,15 @@ const loadFinanceHubData = async () => {
       kind: "planned" as const,
       status: "SCHEDULE" as const,
     })),
+    ...pendingInvestments.map((item) => ({
+      id: `investment-${item.id}`,
+      entityId: item.id,
+      title: item.title,
+      value: item.value,
+      dueDate: new Date(item.dueDate),
+      kind: "investment" as const,
+      status: "SCHEDULE" as const,
+    })),
   ].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
 
   const firstName = user?.name?.split(" ")[0] ?? "olá"
@@ -261,6 +293,11 @@ const loadFinanceHubData = async () => {
     {
       label: "Gastos previstos",
       value: details.summary.plannedExpensesOpen ?? 0,
+      tone: "expense" as const,
+    },
+    {
+      label: "Aportes",
+      value: details.summary.investmentAportes ?? 0,
       tone: "expense" as const,
     },
     {
@@ -335,6 +372,7 @@ const loadFinanceHubData = async () => {
     plannedPreview,
     plannedMonthTotal,
     plannedSurplus,
+    investmentTotal: details.summary.investmentTotal ?? 0,
   }
 }
 
@@ -391,6 +429,7 @@ const FinanceiroPage = async () => {
     plannedPreview,
     plannedMonthTotal,
     plannedSurplus,
+    investmentTotal,
   } = finance
 
   return (
@@ -437,6 +476,15 @@ const FinanceiroPage = async () => {
                 <p className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight md:text-5xl">
                   {formatCurrency(amount.amount)}
                 </p>
+                {investmentTotal > 0 ? (
+                  <p className="mt-2 text-sm text-emerald-300">
+                    Patrimônio {formatCurrency(amount.amount + investmentTotal)}
+                    <span className="text-slate-400">
+                      {" "}
+                      · {formatCurrency(investmentTotal)} investido
+                    </span>
+                  </p>
+                ) : null}
                 <p
                   className={`mt-3 text-sm font-medium ${
                     scheduledTotal === 0
@@ -882,14 +930,18 @@ const FinanceiroPage = async () => {
                                 ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                                 : item.kind === "planned"
                                   ? "bg-amber-50 text-warning dark:bg-amber-950/40"
-                                  : "bg-violet-50 text-accent dark:bg-violet-950/40"
+                                  : item.kind === "investment"
+                                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                    : "bg-violet-50 text-accent dark:bg-violet-950/40"
                             }`}
                           >
                             {item.kind === "recurring"
                               ? "Conta fixa"
                               : item.kind === "planned"
                                 ? "Gasto previsto"
-                                : "Parcela"}
+                                : item.kind === "investment"
+                                  ? "Investimento"
+                                  : "Parcela"}
                           </span>
                           {item.kind === "installment" ? (
                             <OverdueInterestHint
@@ -923,6 +975,15 @@ const FinanceiroPage = async () => {
                             loadingLabel="Pagando..."
                             variant="primary"
                             ariaLabel={`Pagar gasto previsto ${item.title}`}
+                          />
+                        ) : item.kind === "investment" ? (
+                          <ProxyActionButton
+                            path={`/investment/contribution/${item.entityId}`}
+                            method="PATCH"
+                            label="Aportar"
+                            loadingLabel="Aportando..."
+                            variant="primary"
+                            ariaLabel={`Pagar aporte de ${item.title}`}
                           />
                         ) : (
                           <ProxyActionButton
@@ -995,6 +1056,7 @@ const FinanceiroPage = async () => {
                   { href: `/financeiro/planejamento?year=${year}`, hint: "Dívidas futuras" },
                   { href: "/financeiro/planejador", hint: "Estratégia de quitação" },
                   { href: "/financeiro/caixinhas", hint: "Metas e reserva" },
+                  { href: "/financeiro/investimentos", hint: "Aportes e rendimento" },
                   { href: "/financeiro/simulador", hint: "Teste um parcelamento" },
                   { href: "/financeiro/insights", hint: "Score e alertas" },
                   { href: "/financeiro/extrato", hint: "Lançamentos do mês" },

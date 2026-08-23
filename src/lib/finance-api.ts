@@ -87,6 +87,9 @@ import type {
   RecipeShoppingList,
   RecipeShoppingListSummary,
   ConnectorStatusResponse,
+  CreateInvestmentBody,
+  Investment,
+  UpdateInvestmentBody,
 } from "@/lib/types"
 
 export const getAmount = () => apiFetch<AmountResponse>("/amount")
@@ -680,3 +683,28 @@ export const payCreditCardInvoice = (
 
 export const getConnectorStatus = () =>
   apiFetch<ConnectorStatusResponse>("/connector/status")
+
+export const getInvestments = () => apiFetch<Investment[]>("/investment")
+
+export const getInvestment = (id: string) =>
+  apiFetch<Investment>(`/investment/${id}`)
+
+export const createInvestment = (body: CreateInvestmentBody) =>
+  apiFetch<Investment>("/investment", { method: "POST", body })
+
+export const updateInvestment = (id: string, body: UpdateInvestmentBody) =>
+  apiFetch<Investment>(`/investment/${id}`, { method: "PATCH", body })
+
+export const payInvestmentContribution = (id: string) =>
+  apiFetch<{ success: true }>(`/investment/contribution/${id}`, {
+    method: "PATCH",
+  })
+
+export const withdrawInvestment = (id: string, value: number) =>
+  apiFetch<{ success: true }>(`/investment/${id}/withdraw`, {
+    method: "POST",
+    body: { value },
+  })
+
+export const deleteInvestment = (id: string) =>
+  apiFetch<{ success: true }>(`/investment/${id}`, { method: "DELETE" })

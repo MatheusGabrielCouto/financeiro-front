@@ -3,7 +3,7 @@ import type {
   MonthInstallment,
 } from "@/lib/types"
 
-export type PayableKind = "installment" | "recurring" | "planned"
+export type PayableKind = "installment" | "recurring" | "planned" | "investment"
 
 export type PayableItem = {
   id: string
@@ -16,6 +16,8 @@ export type PayableItem = {
   installmentId?: string
   recurringId?: string
   plannedId?: string
+  investmentContributionId?: string
+  investmentId?: string
   isOverdue: boolean
   interestRate?: number
   interestRateType?: "MONTHLY" | "DAILY"
@@ -103,7 +105,27 @@ export const buildPayableItems = ({
     }
   })
 
-  return [...installmentItems, ...recurringItems, ...plannedItems].sort(
+  const investmentItems: PayableItem[] = (
+    details.investmentContributionsBreakdown ?? []
+  ).map((item) => {
+    const dueDate = startOfDay(new Date(item.dueDate))
+    return {
+      id: `investment-${item.id}`,
+      title: item.title,
+      subtitle: `Aporte ${item.order}/${item.totalInstallments}`,
+      value: item.value,
+      dueDate,
+      status: item.status,
+      kind: "investment",
+      investmentContributionId: item.id,
+      investmentId: item.investmentId,
+      isOverdue: item.status === "SCHEDULE" && dueDate < todayStart,
+      interestRate: item.monthlyRate,
+      interestRateType: "MONTHLY",
+    }
+  })
+
+  return [...installmentItems, ...recurringItems, ...plannedItems, ...investmentItems].sort(
     (a, b) => {
       if (a.status !== b.status) {
         return a.status === "SCHEDULE" ? -1 : 1
@@ -131,6 +153,7 @@ export const getPayableTone = (
 export const payableKindLabel = (kind: PayableKind) => {
   if (kind === "installment") return "Parcela"
   if (kind === "recurring") return "Conta fixa"
+  if (kind === "investment") return "Investimento"
   return "Previsto"
 }
 
@@ -143,6 +166,11 @@ export const payableItemHref = (
     return `/financeiro/parcelas?month=${month}&year=${year}`
   }
   if (item.kind === "recurring") return "/financeiro/recorrentes"
+  if (item.kind === "investment") {
+    return item.investmentId
+      ? `/financeiro/investimentos/${item.investmentId}`
+      : "/financeiro/investimentos"
+  }
   return "/financeiro/gastos-previstos"
 }
 
