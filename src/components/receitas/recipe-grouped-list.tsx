@@ -2,12 +2,23 @@ import type { RecipeCategory, RecipeListItem } from "@/lib/types"
 import { getRecipeCategoryVisual } from "@/lib/recipe-colors"
 import { RecipeCard } from "@/components/receitas/recipe-card"
 
+type SelectionProps = {
+  selectionMode: true
+  selectedIds: string[]
+  onToggleSelect: (recipeId: string) => void
+}
+
 type RecipeGroupedListProps = {
   categories: RecipeCategory[]
   recipes: RecipeListItem[]
+  selection?: SelectionProps
 }
 
-export const RecipeGroupedList = ({ categories, recipes }: RecipeGroupedListProps) => {
+export const RecipeGroupedList = ({
+  categories,
+  recipes,
+  selection,
+}: RecipeGroupedListProps) => {
   const sortedCategories = [...categories].sort((a, b) => a.sortOrder - b.sortOrder)
   const uncategorized = recipes.filter((recipe) => !recipe.categoryId)
 
@@ -43,7 +54,13 @@ export const RecipeGroupedList = ({ categories, recipes }: RecipeGroupedListProp
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {categoryRecipes.map((recipe) => (
-                <RecipeCard key={recipe.id} recipe={recipe} />
+                <RecipeCard
+                  key={recipe.id}
+                  recipe={recipe}
+                  selectionMode={selection?.selectionMode}
+                  selected={selection?.selectedIds.includes(recipe.id)}
+                  onToggleSelect={selection?.onToggleSelect}
+                />
               ))}
             </div>
           </section>
@@ -62,7 +79,13 @@ export const RecipeGroupedList = ({ categories, recipes }: RecipeGroupedListProp
           </header>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {uncategorized.map((recipe) => (
-              <RecipeCard key={recipe.id} recipe={recipe} />
+              <RecipeCard
+                key={recipe.id}
+                recipe={recipe}
+                selectionMode={selection?.selectionMode}
+                selected={selection?.selectedIds.includes(recipe.id)}
+                onToggleSelect={selection?.onToggleSelect}
+              />
             ))}
           </div>
         </section>

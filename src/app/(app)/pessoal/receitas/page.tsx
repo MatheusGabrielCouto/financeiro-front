@@ -1,12 +1,11 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
-import { IconImport, IconPlus, IconRecipe } from "@/components/icons"
-import { RecipeCard } from "@/components/receitas/recipe-card"
+import { IconImport, IconPlus } from "@/components/icons"
 import { RecipeCategoryManager } from "@/components/receitas/recipe-category-manager"
 import { RecipeExportButton } from "@/components/receitas/recipe-export-dialog"
 import { RecipeFiltersPanel } from "@/components/receitas/recipe-filters-panel"
-import { RecipeGroupedList } from "@/components/receitas/recipe-grouped-list"
+import { RecipeListWithSelection } from "@/components/receitas/recipe-list-with-selection"
 import { RecipeSearch } from "@/components/receitas/recipe-search"
 import { ApiError } from "@/lib/api-server"
 import { getRecipeCategories, getRecipes } from "@/lib/finance-api"
@@ -30,6 +29,8 @@ type ReceitasPageProps = {
     cooked?: string
     uncategorized?: string
     sort?: string
+    select?: string
+    add?: string
   }>
 }
 
@@ -149,6 +150,12 @@ const ReceitasPage = async ({ searchParams }: ReceitasPageProps) => {
                   className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
                 />
                 <Link
+                  href="/pessoal/receitas/listas"
+                  className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
+                >
+                  Listas de compras
+                </Link>
+                <Link
                   href="/pessoal/receitas/importar"
                   className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
                 >
@@ -248,68 +255,16 @@ const ReceitasPage = async ({ searchParams }: ReceitasPageProps) => {
           </section>
         </Suspense>
 
-        {recipes.length === 0 ? (
-          <div className="panel-soft rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-            <IconRecipe className="mx-auto h-10 w-10 text-muted" />
-            <p className="mt-4 font-medium">
-              {hasFilters ? "Nenhuma receita corresponde aos filtros" : "Nenhuma receita encontrada"}
-            </p>
-            <p className="mt-2 text-sm text-muted">
-              {hasFilters
-                ? "Tente outro termo ou limpe os filtros para ver todas as receitas."
-                : "Comece cadastrando sua primeira receita ou importe um lote inicial."}
-            </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-              {hasFilters ? (
-                <Link
-                  href="/pessoal/receitas"
-                  className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent-soft/40"
-                >
-                  Limpar filtros
-                </Link>
-              ) : null}
-              <Link
-                href="/pessoal/receitas/importar"
-                className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent-soft/40"
-              >
-                Importar lote
-              </Link>
-              <Link
-                href="/pessoal/receitas/nova"
-                className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
-              >
-                Criar receita
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {hasFilters ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted">
-                  {recipes.length} receita{recipes.length === 1 ? "" : "s"} encontrada
-                  {recipes.length === 1 ? "" : "s"}
-                </p>
-                <Link
-                  href="/pessoal/receitas"
-                  className="text-sm font-semibold text-accent hover:underline"
-                >
-                  Limpar filtros
-                </Link>
-              </div>
-            ) : null}
-
-            {showGrouped ? (
-              <RecipeGroupedList categories={categories} recipes={recipes} />
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {recipes.map((recipe) => (
-                  <RecipeCard key={recipe.id} recipe={recipe} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <Suspense fallback={<RecipeToolbarFallback />}>
+          <RecipeListWithSelection
+            recipes={recipes}
+            categories={categories}
+            showGrouped={showGrouped}
+            hasFilters={hasFilters}
+            initialSelectMode={params.select === "1"}
+            initialSelectedId={params.add}
+          />
+        </Suspense>
 
         <RecipeCategoryManager categories={categories} />
       </div>

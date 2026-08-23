@@ -541,6 +541,47 @@ export type UpdateRecipeBody = Partial<CreateRecipeBody> & {
   coverPhotoId?: string | null
 }
 
+export type RecipeShoppingListRecipeRef = {
+  id: string
+  title: string
+}
+
+export type RecipeShoppingListItem = {
+  id: string
+  name: string
+  quantity: string | null
+  unit: string | null
+  checked: boolean
+  sortOrder: number
+  sourceRecipeIds: string[]
+}
+
+export type RecipeShoppingListSummary = {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+  recipeCount: number
+  itemCount: number
+  checkedCount: number
+  recipes: RecipeShoppingListRecipeRef[]
+}
+
+export type RecipeShoppingList = RecipeShoppingListSummary & {
+  items: RecipeShoppingListItem[]
+}
+
+export type RecipeShoppingListPreview = {
+  recipes: RecipeShoppingListRecipeRef[]
+  items: Array<{
+    name: string
+    quantity: string | null
+    unit: string | null
+    sourceRecipeIds: string[]
+    sortOrder: number
+  }>
+}
+
 export type StudySubject = {
   id: string
   title: string
@@ -1135,4 +1176,23 @@ export type ApiErrorBody = {
   message?: string | string[]
   statusCode?: number
   error?: string
+}
+
+export type ConnectorAppId = "financeiro" | "delivery" | "controle-animal"
+
+export type ConnectorAppStatus = "up" | "down" | "unconfigured"
+
+export type ConnectorAppResult = {
+  id: ConnectorAppId
+  label: string
+  baseUrl: string
+  status: ConnectorAppStatus
+  httpStatus: number | null
+  latencyMs: number | null
+  error: string | null
+}
+
+export type ConnectorStatusResponse = {
+  checkedAt: string
+  apps: ConnectorAppResult[]
 }

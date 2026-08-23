@@ -372,3 +372,24 @@ export const IconStar = ({ className }: IconProps) => (
     />
   </svg>
 )
+
+export const IconBuilding = ({ className }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16H4Zm2-2h7V5H6v14Zm11-10h3a1 1 0 0 1 1 1v11h-4V9a1 1 0 0 1 1-1Zm-8 2h2v2H9v-2Zm0 4h2v2H9v-2Zm0-8h2v2H9V7Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
+export const IconPulse = ({ className }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M3 12h3.5l2-5 3 10 2.5-6.5L16.5 12H21"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)

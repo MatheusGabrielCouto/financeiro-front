@@ -84,6 +84,9 @@ import type {
   RecipeCookHistoryItem,
   RecipeCookSession,
   RecipeListItem,
+  RecipeShoppingList,
+  RecipeShoppingListSummary,
+  ConnectorStatusResponse,
 } from "@/lib/types"
 
 export const getAmount = () => apiFetch<AmountResponse>("/amount")
@@ -613,6 +616,12 @@ export const getRecipeCookSession = (id: string) =>
 export const getRecipeCookHistory = (id: string) =>
   apiFetch<RecipeCookHistoryItem[]>(`/recipe/${id}/history`)
 
+export const getRecipeShoppingLists = () =>
+  apiFetch<RecipeShoppingListSummary[]>("/recipe/shopping-list")
+
+export const getRecipeShoppingList = (id: string) =>
+  apiFetch<RecipeShoppingList>(`/recipe/shopping-list/${id}`)
+
 export const getCreditCards = () => apiFetch<CreditCard[]>("/credit-card")
 
 export const createCreditCard = (body: CreateCreditCardBody) =>
@@ -668,3 +677,6 @@ export const payCreditCardInvoice = (
     method: "POST",
     body: { month, year },
   })
+
+export const getConnectorStatus = () =>
+  apiFetch<ConnectorStatusResponse>("/connector/status")

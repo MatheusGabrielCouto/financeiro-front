@@ -97,6 +97,12 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
                     {hasActiveSession ? "Continuar preparo" : "Iniciar preparo"}
                   </Link>
                   <Link
+                    href={`/pessoal/receitas?select=1&add=${recipe.id}`}
+                    className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold backdrop-blur-sm transition hover:bg-white/15"
+                  >
+                    Adicionar à lista
+                  </Link>
+                  <Link
                     href={`/pessoal/receitas/${recipe.id}/editar`}
                     className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold backdrop-blur-sm transition hover:bg-white/15"
                   >
