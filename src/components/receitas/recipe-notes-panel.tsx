@@ -14,6 +14,8 @@ type RecipeNotesPanelProps = {
 export const RecipeNotesPanel = ({ recipeId, notes }: RecipeNotesPanelProps) => {
   const router = useRouter()
   const [content, setContent] = useState("")
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingContent, setEditingContent] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -58,6 +60,29 @@ export const RecipeNotesPanel = ({ recipeId, notes }: RecipeNotesPanelProps) => 
     }
   }
 
+  const handleSaveEdit = async (noteId: string) => {
+    if (!editingContent.trim()) return
+    setIsLoading(true)
+    setError(null)
+    try {
+      const response = await fetch(`/api/proxy/recipe/${recipeId}/note/${noteId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: editingContent.trim() }),
+      })
+      if (!response.ok) {
+        setError("Erro ao editar anotação")
+        return
+      }
+      setEditingId(null)
+      router.refresh()
+    } catch {
+      setError("Erro ao editar anotação")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div>
@@ -97,19 +122,62 @@ export const RecipeNotesPanel = ({ recipeId, notes }: RecipeNotesPanelProps) => 
           {notes.map((note) => (
             <li key={note.id} className="panel-soft rounded-xl px-4 py-3">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted">{formatDate(note.createdAt)}</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm">{note.content}</p>
+                  {editingId === note.id ? (
+                    <div className="mt-2 space-y-2">
+                      <textarea
+                        value={editingContent}
+                        onChange={(event) => setEditingContent(event.target.value)}
+                        className="min-h-20 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                        aria-label="Editar anotação"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSaveEdit(note.id)}
+                          disabled={isLoading}
+                          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white"
+                        >
+                          Salvar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-1 whitespace-pre-wrap text-sm">{note.content}</p>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(note.id)}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted"
-                  aria-label="Remover anotação"
-                  tabIndex={0}
-                >
-                  <IconTrash className="h-4 w-4" />
-                </button>
+                <div className="flex shrink-0 gap-2">
+                  {editingId !== note.id ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(note.id)
+                        setEditingContent(note.content)
+                      }}
+                      className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
+                      aria-label="Editar anotação"
+                    >
+                      Editar
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(note.id)}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted"
+                    aria-label="Remover anotação"
+                    tabIndex={0}
+                  >
+                    <IconTrash className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </li>
           ))}

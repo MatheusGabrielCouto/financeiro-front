@@ -468,6 +468,7 @@ export type RecipeNote = {
 
 export type RecipeListItem = {
   id: string
+  slug: string
   title: string
   description: string
   servings: number | null
@@ -480,6 +481,7 @@ export type RecipeListItem = {
   archivedAt: string | null
   isFavorite: boolean
   timesCooked: number
+  lastCookedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -533,6 +535,8 @@ export type UpdateRecipeCategoryBody = Partial<CreateRecipeCategoryBody>
 
 export type CreateRecipeBody = {
   title: string
+  slug?: string | null
+  upsert?: boolean
   description?: string
   servings?: number | null
   prepMinutes?: number | null

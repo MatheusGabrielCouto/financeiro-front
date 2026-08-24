@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
 import { IconImport, IconPlus } from "@/components/icons"
-import { RecipeCategoryManager } from "@/components/receitas/recipe-category-manager"
+import { RecipeClearBookButton } from "@/components/receitas/recipe-clear-book-button"
 import { RecipeExportButton } from "@/components/receitas/recipe-export-dialog"
 import { RecipeFiltersPanel } from "@/components/receitas/recipe-filters-panel"
 import { RecipeListWithSelection } from "@/components/receitas/recipe-list-with-selection"
@@ -31,6 +31,7 @@ type ReceitasPageProps = {
     sort?: string
     select?: string
     add?: string
+    archived?: string
   }>
 }
 
@@ -47,8 +48,8 @@ const RecipeToolbarFallback = () => (
 
 const RecentlyCookedStrip = ({ recipes }: { recipes: RecipeListItem[] }) => {
   const recent = [...recipes]
-    .filter((recipe) => recipe.timesCooked > 0)
-    .sort((a, b) => b.timesCooked - a.timesCooked || b.updatedAt.localeCompare(a.updatedAt))
+    .filter((recipe) => recipe.lastCookedAt)
+    .sort((a, b) => (b.lastCookedAt ?? "").localeCompare(a.lastCookedAt ?? ""))
     .slice(0, 4)
 
   if (recent.length === 0) return null
@@ -99,14 +100,16 @@ const RecentlyCookedStrip = ({ recipes }: { recipes: RecipeListItem[] }) => {
 const ReceitasPage = async ({ searchParams }: ReceitasPageProps) => {
   const params = await searchParams
   const favoritesOnly = params.favorites === "1"
+  const archivedOnly = params.archived === "1"
   const filters = parseRecipeFilters(params)
   const apiParams = buildRecipeApiParams(params, favoritesOnly)
   const hasFilters = hasRecipeListFilters(params, favoritesOnly)
 
   try {
-    const [categories, allRecipes, filteredRecipes] = await Promise.all([
+    const [categories, allRecipes, archivedRecipes, filteredRecipes] = await Promise.all([
       getRecipeCategories(),
       getRecipes(),
+      getRecipes({ archivedOnly: true }),
       getRecipes(apiParams),
     ])
 
@@ -137,39 +140,37 @@ const ReceitasPage = async ({ searchParams }: ReceitasPageProps) => {
                   Livro de receitas
                 </h1>
                 <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-300">
-                  Navegue por coleções, busque ingredientes e entre no modo preparo com checklist
-                  passo a passo.
+                  Encontre o que cozinhar, ajuste as porções e entre no modo preparo.
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <RecipeExportButton
-                  filters={apiParams}
-                  recipeCount={recipes.length}
-                  scopeLabel={exportScopeLabel}
-                  className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
-                />
-                <Link
-                  href="/pessoal/receitas/listas"
-                  className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
-                >
-                  Listas de compras
-                </Link>
-                <Link
-                  href="/pessoal/receitas/importar"
-                  className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
-                >
-                  <IconImport className="h-4 w-4" />
-                  Importar
-                </Link>
-                <Link
-                  href="/pessoal/receitas/nova"
-                  className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
-                >
-                  <IconPlus className="h-4 w-4" />
-                  Nova receita
-                </Link>
-              </div>
+              <Link
+                href="/pessoal/receitas/nova"
+                className="interactive-lift inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-violet-100"
+              >
+                <IconPlus className="h-4 w-4" />
+                Nova receita
+              </Link>
+            </div>
+
+            <div className="relative mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-300">
+              <RecipeExportButton
+                filters={apiParams}
+                recipeCount={recipes.length}
+                scopeLabel={exportScopeLabel}
+                className="inline-flex items-center gap-1.5 font-semibold text-white underline-offset-4 hover:underline disabled:opacity-50"
+              />
+              <Link href="/pessoal/receitas/listas" className="font-semibold text-white underline-offset-4 hover:underline">
+                Listas de compras
+              </Link>
+              <Link
+                href="/pessoal/receitas/importar"
+                className="inline-flex items-center gap-1.5 font-semibold text-white underline-offset-4 hover:underline"
+              >
+                <IconImport className="h-4 w-4" />
+                Importar
+              </Link>
+              <RecipeClearBookButton recipeCount={allRecipes.length} />
             </div>
 
             <div className="relative mt-7 grid grid-cols-3 gap-3 sm:max-w-xl">
@@ -243,6 +244,8 @@ const ReceitasPage = async ({ searchParams }: ReceitasPageProps) => {
               activeCategoryId={params.categoryId}
               favoritesOnly={favoritesOnly}
               uncategorized={filters.uncategorized}
+              archivedOnly={archivedOnly}
+              archivedCount={archivedRecipes.length}
               activeCategoryName={
                 categories.find((category) => category.id === params.categoryId)?.name
               }
@@ -265,8 +268,6 @@ const ReceitasPage = async ({ searchParams }: ReceitasPageProps) => {
             initialSelectedId={params.add}
           />
         </Suspense>
-
-        <RecipeCategoryManager categories={categories} />
       </div>
     )
   } catch (error) {

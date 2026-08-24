@@ -584,6 +584,7 @@ export type RecipeListQueryParams = {
   categoryId?: string
   search?: string
   includeArchived?: boolean
+  archivedOnly?: boolean
   favoritesOnly?: boolean
   difficulty?: "EASY" | "MEDIUM" | "HARD"
   maxTime?: "15" | "30" | "60"

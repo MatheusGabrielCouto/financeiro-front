@@ -47,6 +47,9 @@ const RecipePreviewCard = ({
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
         <h3 className="font-semibold">{recipe.title}</h3>
+        {recipe.slug ? (
+          <p className="mt-0.5 font-mono text-[11px] text-muted">{recipe.slug}</p>
+        ) : null}
         {categoryLabel ? (
           <p className="mt-0.5 text-xs text-muted">Categoria: {categoryLabel}</p>
         ) : (
@@ -239,8 +242,8 @@ export const RecipeImportForm = ({ categories }: RecipeImportFormProps) => {
                 </h2>
                 <p className="mt-1 text-sm text-muted">
                   {format === "json"
-                    ? "Cole um array de receitas ou um objeto com category e recipes."
-                    : "Cole uma ou várias receitas. Separe blocos com --- e use @ Coleção ou Categoria: Nome."}
+                    ? "Cole um array de receitas ou um objeto com category e recipes. O campo slug evita duplicar ao reimportar."
+                    : "Cole uma ou várias receitas. Separe blocos com --- e use @ Coleção ou Categoria: Nome. Inclua Slug: para atualizar em vez de duplicar."}
                 </p>
               </div>
 
@@ -451,8 +454,8 @@ export const RecipeImportForm = ({ categories }: RecipeImportFormProps) => {
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
           <p className="flex items-center gap-2 font-semibold">
             <IconCheck className="h-4 w-4" />
-            {successCount} receita{successCount === 1 ? "" : "s"} importada
-            {successCount === 1 ? "" : "s"} com sucesso.
+            {successCount} receita{successCount === 1 ? "" : "s"} sincronizada
+            {successCount === 1 ? "" : "s"} pelo slug (criada ou atualizada).
           </p>
           <Link
             href="/pessoal/receitas"

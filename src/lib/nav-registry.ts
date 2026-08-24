@@ -302,3 +302,110 @@ export const findNavItem = (href: string): NavItem | undefined => {
   }
   return undefined
 }
+
+export type CommandPaletteAction = {
+  id: string
+  title: string
+  subtitle: string
+  href: string
+  keywords: string
+  icon: IconComponent
+  kind?: "navigate" | "quick-transaction"
+}
+
+const normalizeKeywords = (...parts: string[]) =>
+  parts
+    .join(" ")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+
+export const getCommandPaletteActions = (): CommandPaletteAction[] => {
+  const byHref = new Map<string, CommandPaletteAction>()
+
+  const addIfNewHref = (action: CommandPaletteAction) => {
+    if (byHref.has(action.href)) return
+    byHref.set(action.href, action)
+  }
+
+  for (const area of AREAS) {
+    for (const appModule of area.modules) {
+      for (const item of appModule.navItems) {
+        addIfNewHref({
+          id: `nav:${item.href}`,
+          title: item.label,
+          subtitle: `${area.label} · ${appModule.label}`,
+          href: item.href,
+          keywords: normalizeKeywords(
+            item.label,
+            appModule.label,
+            area.label,
+            item.href
+          ),
+          icon: item.icon,
+        })
+      }
+
+      addIfNewHref({
+        id: `module:${appModule.id}`,
+        title: appModule.label,
+        subtitle: `${area.label} · ${appModule.description}`,
+        href: appModule.href,
+        keywords: normalizeKeywords(
+          appModule.label,
+          appModule.description,
+          area.label,
+          appModule.id
+        ),
+        icon: appModule.icon,
+      })
+    }
+
+    addIfNewHref({
+      id: `area:${area.id}`,
+      title: area.label,
+      subtitle: "Área",
+      href: area.homeHref,
+      keywords: normalizeKeywords(area.label, area.id, "area"),
+      icon: area.icon,
+    })
+  }
+
+  const navActions = Array.from(byHref.values())
+
+  const extras: CommandPaletteAction[] = [
+    {
+      id: "extra:nova-transacao",
+      title: "Nova transação",
+      subtitle: "Lançamento rápido",
+      href: "/financeiro",
+      keywords: normalizeKeywords(
+        "nova transacao",
+        "lancamento",
+        "despesa",
+        "entrada",
+        "saida"
+      ),
+      icon: IconTransactions,
+      kind: "quick-transaction",
+    },
+    {
+      id: "extra:nova-receita",
+      title: "Nova receita",
+      subtitle: "Livro de receitas",
+      href: "/pessoal/receitas/nova",
+      keywords: normalizeKeywords("nova receita", "receitas", "cozinhar", "criar"),
+      icon: IconRecipe,
+    },
+    {
+      id: "extra:importar-receitas",
+      title: "Importar receitas",
+      subtitle: "Livro de receitas",
+      href: "/pessoal/receitas/importar",
+      keywords: normalizeKeywords("importar receitas", "json", "texto"),
+      icon: IconRecipe,
+    },
+  ]
+
+  return [...extras, ...navActions]
+}

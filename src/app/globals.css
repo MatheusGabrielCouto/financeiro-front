@@ -188,8 +188,25 @@ html {
   }
 }
 
+@keyframes fechamento-pane {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
 .dashboard-enter {
   animation: dashboard-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fechamento-pane {
+  animation: fechamento-pane 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .auth-enter {
@@ -321,7 +338,8 @@ html {
   .auth-orb,
   .auth-orb-delayed,
   .onboarding-step,
-  .dashboard-enter {
+  .dashboard-enter,
+  .fechamento-pane {
     animation: none;
   }
 }
@@ -360,5 +378,24 @@ html.dark mark.nb-mark {
   .nb-mark-flash {
     animation: none;
     outline-color: var(--accent);
+  }
+}
+
+@media print {
+  header,
+  nav,
+  aside,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  #recipe-print-root {
+    display: block !important;
   }
 }

@@ -1,6 +1,8 @@
 import type { CreateRecipeBody, RecipeDifficulty, RecipeIngredientInput, RecipeStepInput } from "@/lib/types"
+import { slugifyRecipe } from "@/lib/recipe-slug"
 
 export type ParsedRecipeImport = {
+  slug: string | null
   title: string
   description: string
   categoryName: string | null
@@ -38,6 +40,8 @@ const META_KEYS = {
   cook: "cook",
   dificuldade: "difficulty",
   difficulty: "difficulty",
+  slug: "slug",
+  identificador: "slug",
 } as const
 
 type MetaKey = (typeof META_KEYS)[keyof typeof META_KEYS]
@@ -174,6 +178,7 @@ const parseRecipeBlock = (
   let title = ""
   let description = ""
   let categoryName: string | null = inheritedCategory
+  let slug: string | null = null
   let servings: number | null = null
   let prepMinutes: number | null = null
   let cookMinutes: number | null = null
@@ -224,6 +229,7 @@ const parseRecipeBlock = (
       mode = "meta"
       if (meta.key === "category") categoryName = meta.value
       if (meta.key === "description") description = meta.value
+      if (meta.key === "slug") slug = slugifyRecipe(meta.value)
       if (meta.key === "servings") servings = parseMinutes(meta.value)
       if (meta.key === "prep") prepMinutes = parseMinutes(meta.value)
       if (meta.key === "cook") cookMinutes = parseMinutes(meta.value)
@@ -275,6 +281,7 @@ const parseRecipeBlock = (
     if (maybeMetaAfterTitle) {
       if (maybeMetaAfterTitle.key === "category") categoryName = maybeMetaAfterTitle.value
       if (maybeMetaAfterTitle.key === "description") description = maybeMetaAfterTitle.value
+      if (maybeMetaAfterTitle.key === "slug") slug = slugifyRecipe(maybeMetaAfterTitle.value)
       if (maybeMetaAfterTitle.key === "servings") servings = parseMinutes(maybeMetaAfterTitle.value)
       if (maybeMetaAfterTitle.key === "prep") prepMinutes = parseMinutes(maybeMetaAfterTitle.value)
       if (maybeMetaAfterTitle.key === "cook") cookMinutes = parseMinutes(maybeMetaAfterTitle.value)
@@ -303,6 +310,7 @@ const parseRecipeBlock = (
 
   return {
     recipe: {
+      slug: slug ?? slugifyRecipe(title),
       title,
       description: description.trim(),
       categoryName,
@@ -455,6 +463,9 @@ const parseJsonRecipe = (
     readString(pickField(record, ["category", "categoria", "categoryName", "coleção", "colecao"])) ??
     inheritedCategory
 
+  const slugRaw = readString(pickField(record, ["slug", "identificador"]))
+  const slug = slugRaw ? slugifyRecipe(slugRaw) : slugifyRecipe(title)
+
   const ingredientsRaw = pickField(record, ["ingredients", "ingredientes"])
   const stepsRaw = pickField(record, ["steps", "passos", "instructions", "modoPreparo"])
 
@@ -482,6 +493,7 @@ const parseJsonRecipe = (
 
   return {
     recipe: {
+      slug,
       title,
       description: readString(pickField(record, ["description", "descricao"])) ?? "",
       categoryName,
@@ -581,6 +593,8 @@ export const toCreateRecipeBody = (
   categoryId: string | null
 ): CreateRecipeBody => ({
   title: recipe.title,
+  slug: recipe.slug ?? slugifyRecipe(recipe.title),
+  upsert: true,
   description: recipe.description,
   servings: recipe.servings,
   prepMinutes: recipe.prepMinutes,
@@ -594,6 +608,7 @@ export const toCreateRecipeBody = (
 export const RECIPE_IMPORT_TEMPLATE = `@ Cappuccinos quentes
 
 # Cappuccino clássico
+Slug: cappuccino-classico
 Descrição: Clássico equilibrado com microespuma sedosa.
 Porções: 1
 Preparo: 5 min
@@ -612,6 +627,7 @@ Dificuldade: fácil
 ---
 
 # Mocha cremoso
+Slug: mocha-cremoso
 Categoria: Mocaccinos
 Porções: 1
 Preparo: 6 min
@@ -630,6 +646,7 @@ export const RECIPE_IMPORT_JSON_TEMPLATE = `{
   "category": "Cappuccinos quentes",
   "recipes": [
     {
+      "slug": "cappuccino-classico",
       "title": "Cappuccino clássico",
       "description": "Clássico equilibrado com microespuma sedosa.",
       "servings": 1,
@@ -645,6 +662,7 @@ export const RECIPE_IMPORT_JSON_TEMPLATE = `{
       ]
     },
     {
+      "slug": "mocha-cremoso",
       "title": "Mocha cremoso",
       "category": "Mocaccinos",
       "servings": 1,

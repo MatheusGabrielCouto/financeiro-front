@@ -180,38 +180,45 @@ const FechamentoPage = async ({ searchParams }: FechamentoPageProps) => {
     }
 
     return (
-      <div className="space-y-4">
-        <div className="flex justify-end">
+      <FechamentoWizard
+        key={`${month}-${year}`}
+        month={month}
+        year={year}
+        overdue={overdue}
+        reminders={reminders.map((item) => ({
+          id: item.id,
+          title: item.title,
+          value: item.value,
+          notes: item.notes,
+          priority: item.priority,
+        }))}
+        plannedOpen={plannedOpen}
+        summary={{
+          income: flow.income,
+          paidExpenses: flow.paidExpenses,
+          openCommitments: flow.openCommitments,
+          afterPaidOnly: flow.afterPaidOnly,
+          surplus: flow.surplus,
+          pendingTotal,
+          openRecurring: flow.openRecurring,
+          openDebts: flow.openDebts,
+          openPlanned: flow.openPlanned,
+          openInvestments: flow.openInvestments,
+        }}
+        exportRows={exportRows}
+        reportData={reportData}
+        periodFilter={
           <Suspense
             fallback={<div className="text-sm text-muted">Carregando...</div>}
           >
-            <MonthYearFilter month={month} year={year} basePath="/financeiro/fechamento" />
+            <MonthYearFilter
+              month={month}
+              year={year}
+              basePath="/financeiro/fechamento"
+            />
           </Suspense>
-        </div>
-        <FechamentoWizard
-          month={month}
-          year={year}
-          overdue={overdue}
-          reminders={reminders.map((item) => ({
-            id: item.id,
-            title: item.title,
-            value: item.value,
-            notes: item.notes,
-            priority: item.priority,
-          }))}
-          plannedOpen={plannedOpen}
-          summary={{
-            income: flow.income,
-            paidExpenses: flow.paidExpenses,
-            openCommitments: flow.openCommitments,
-            afterPaidOnly: flow.afterPaidOnly,
-            surplus: flow.surplus,
-            pendingTotal,
-          }}
-          exportRows={exportRows}
-          reportData={reportData}
-        />
-      </div>
+        }
+      />
     )
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {

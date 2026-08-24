@@ -217,6 +217,9 @@ const loadFinanceHubData = async () => {
     pendingPlanned.length +
     pendingInvestments.length
 
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+
   const upcomingItems: UpcomingItem[] = [
     ...pendingInstallments.map((item) => ({
       id: `installment-${item.id}`,
@@ -263,6 +266,10 @@ const loadFinanceHubData = async () => {
       status: "SCHEDULE" as const,
     })),
   ].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
+
+  const overdueCount = upcomingItems.filter(
+    (item) => item.dueDate.getTime() < startOfToday.getTime()
+  ).length
 
   const firstName = user?.name?.split(" ")[0] ?? "olá"
   const monthLabel = formatMonthLabel(month, year)
@@ -357,6 +364,7 @@ const loadFinanceHubData = async () => {
     hasCommitments,
     progress,
     pendingCount,
+    overdueCount,
     upcomingItems,
     firstName,
     monthLabel,
@@ -414,6 +422,7 @@ const FinanceiroPage = async () => {
     hasCommitments,
     progress,
     pendingCount,
+    overdueCount,
     upcomingItems,
     firstName,
     monthLabel,
@@ -1011,6 +1020,61 @@ const FinanceiroPage = async () => {
 
           <aside className="space-y-4">
             <div className="panel p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold">Fechamento</h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {overdueCount > 0
+                      ? `${overdueCount} atrasado${overdueCount === 1 ? "" : "s"} para quitar`
+                      : pendingCount > 0
+                        ? `${pendingCount} compromisso${pendingCount === 1 ? "" : "s"} em aberto`
+                        : "Compromissos em dia — arquive o mês"}
+                  </p>
+                </div>
+                <Link
+                  href={`/financeiro/fechamento?month=${month}&year=${year}`}
+                  className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                  aria-label={`Abrir fechamento de ${monthLabel}`}
+                >
+                  {overdueCount > 0 || pendingCount > 0 ? "Continuar" : "Fechar"}
+                </Link>
+              </div>
+
+              <ul className="mt-4 space-y-2.5">
+                <li className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted">Atrasados</span>
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      overdueCount > 0 ? "text-danger" : "text-success"
+                    }`}
+                  >
+                    {overdueCount}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted">A pagar</span>
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      pendingCount > 0 ? "text-warning" : "text-success"
+                    }`}
+                  >
+                    {pendingCount}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted">Sobra prevista</span>
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      netPositive ? "text-success" : "text-danger"
+                    }`}
+                  >
+                    {formatCurrency(monthSurplus)}
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="panel p-5">
               <h2 className="text-base font-semibold">Fluxo do mês</h2>
               <p className="mt-1 text-sm text-muted">
                 Como chegamos na sobra com os lançamentos
@@ -1053,6 +1117,7 @@ const FinanceiroPage = async () => {
               <h2 className="text-base font-semibold">Ações rápidas</h2>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {[
+                  { href: "/financeiro/fechamento", hint: "Ritual do mês" },
                   { href: `/financeiro/planejamento?year=${year}`, hint: "Dívidas futuras" },
                   { href: "/financeiro/planejador", hint: "Estratégia de quitação" },
                   { href: "/financeiro/caixinhas", hint: "Metas e reserva" },

@@ -15,7 +15,7 @@ export const HeaderBreadcrumb = ({ crumbs }: HeaderBreadcrumbProps) => {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex min-w-0 flex-1 items-center overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex min-w-0 flex-1 items-center overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:max-w-[42%] md:flex-none"
     >
       <ol className="flex min-w-0 items-center gap-0.5 sm:gap-1">
         {crumbs.map((crumb, index) => {

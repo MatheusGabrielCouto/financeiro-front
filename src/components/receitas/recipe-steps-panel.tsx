@@ -17,7 +17,6 @@ export const RecipeStepsPanel = ({ steps }: RecipeStepsPanelProps) => {
     <section className="space-y-4" aria-labelledby="preparo-heading">
       <div>
         <h2
-          id="preparo"
           className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight"
         >
           Modo de preparo

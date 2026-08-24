@@ -10,8 +10,10 @@ type RecipeCategoryChipsProps = {
   activeCategoryId?: string
   favoritesOnly?: boolean
   uncategorized?: boolean
+  archivedOnly?: boolean
   totalCount: number
   favoriteCount: number
+  archivedCount: number
 }
 
 export const RecipeCategoryChips = ({
@@ -19,31 +21,49 @@ export const RecipeCategoryChips = ({
   activeCategoryId,
   favoritesOnly = false,
   uncategorized = false,
+  archivedOnly = false,
   totalCount,
   favoriteCount,
+  archivedCount,
 }: RecipeCategoryChipsProps) => {
   const searchParams = useSearchParams()
   const searchQuery = searchParams.get("q")
 
-  const buildHref = (options?: { categoryId?: string; favorites?: boolean }) => {
+  const buildHref = (options?: { categoryId?: string; favorites?: boolean; archived?: boolean }) => {
     const params = new URLSearchParams(searchParams.toString())
 
     if (options?.categoryId) {
       params.set("categoryId", options.categoryId)
       params.delete("favorites")
       params.delete("uncategorized")
-    } else     if (options?.categoryId === undefined && options?.favorites === undefined) {
+      params.delete("archived")
+    } else if (
+      options?.categoryId === undefined &&
+      options?.favorites === undefined &&
+      options?.archived === undefined
+    ) {
       params.delete("categoryId")
       params.delete("favorites")
       params.delete("uncategorized")
+      params.delete("archived")
     }
 
     if (options?.favorites) {
       params.set("favorites", "1")
       params.delete("categoryId")
       params.delete("uncategorized")
+      params.delete("archived")
     } else if (options?.favorites === false) {
       params.delete("favorites")
+    }
+
+    if (options?.archived) {
+      params.set("archived", "1")
+      params.delete("categoryId")
+      params.delete("favorites")
+      params.delete("uncategorized")
+    } else if (options?.archived === false) {
+      params.delete("archived")
     }
 
     const query = params.toString()
@@ -51,7 +71,7 @@ export const RecipeCategoryChips = ({
   }
 
   const sorted = [...categories].sort((a, b) => a.sortOrder - b.sortOrder)
-  const allActive = !activeCategoryId && !favoritesOnly && !uncategorized
+  const allActive = !activeCategoryId && !favoritesOnly && !uncategorized && !archivedOnly
 
   return (
     <div
@@ -87,9 +107,22 @@ export const RecipeCategoryChips = ({
         <span className="ml-1.5 opacity-80">({favoriteCount})</span>
       </Link>
 
+      <Link
+        href={buildHref({ archived: true })}
+        role="tab"
+        aria-selected={archivedOnly}
+        className={`interactive-lift shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+          archivedOnly
+            ? "border-slate-500 bg-slate-700 text-white"
+            : "border-border bg-background text-foreground hover:bg-accent-soft/40"
+        }`}
+      >
+        Arquivadas
+        <span className="ml-1.5 opacity-80">({archivedCount})</span>
+      </Link>
       {sorted.map((category) => {
         const visual = getRecipeCategoryVisual(category.color)
-        const isActive = activeCategoryId === category.id && !favoritesOnly
+        const isActive = activeCategoryId === category.id && !favoritesOnly && !archivedOnly
 
         return (
           <Link

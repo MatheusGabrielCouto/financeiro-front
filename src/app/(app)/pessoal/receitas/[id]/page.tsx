@@ -3,8 +3,10 @@ import Image from "next/image"
 import { redirect } from "next/navigation"
 import { RecipeFavoriteButton } from "@/components/receitas/recipe-favorite-button"
 import { RecipeDetailNav } from "@/components/receitas/recipe-detail-nav"
+import { RecipeDetailToolbar } from "@/components/receitas/recipe-detail-toolbar"
 import { RecipeHistoryList } from "@/components/receitas/recipe-history-list"
 import { RecipeIngredientsPanel } from "@/components/receitas/recipe-ingredients-panel"
+import { RecipeLifecycleActions } from "@/components/receitas/recipe-lifecycle-actions"
 import { RecipeNotesPanel } from "@/components/receitas/recipe-notes-panel"
 import { RecipePhotoGallery } from "@/components/receitas/recipe-photo-gallery"
 import { RecipeStepsPanel } from "@/components/receitas/recipe-steps-panel"
@@ -37,8 +39,8 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
     const hasActiveSession = activeSession?.status === "IN_PROGRESS"
 
     return (
-      <div className="space-y-6">
-        <section className="relative overflow-hidden rounded-3xl border border-border/70 dark:border-border/50">
+      <div className="space-y-6" id="recipe-print-root">
+        <section className="relative overflow-hidden rounded-3xl border border-border/70 print:hidden dark:border-border/50">
           <div className="relative aspect-[4/3] sm:aspect-[2/1] md:aspect-[21/9]">
             {recipe.coverPhotoUrl ? (
               <Image
@@ -84,40 +86,31 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
                       {recipe.category.emoji} {recipe.category.name}
                     </span>
                   ) : null}
+                  {recipe.archivedAt ? (
+                    <span className="ml-2 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold">
+                      Arquivada
+                    </span>
+                  ) : null}
                   <h1 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight md:text-4xl">
                     {recipe.title}
                   </h1>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <Link
-                    href={`/pessoal/receitas/${recipe.id}/preparar`}
-                    className="inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover"
-                  >
-                    {hasActiveSession ? "Continuar preparo" : "Iniciar preparo"}
-                  </Link>
-                  <Link
-                    href={`/pessoal/receitas?select=1&add=${recipe.id}`}
-                    className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold backdrop-blur-sm transition hover:bg-white/15"
-                  >
-                    Adicionar à lista
-                  </Link>
-                  <Link
-                    href={`/pessoal/receitas/${recipe.id}/editar`}
-                    className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold backdrop-blur-sm transition hover:bg-white/15"
-                  >
-                    Editar
-                  </Link>
-                </div>
+                <RecipeDetailToolbar recipe={recipe} hasActiveSession={hasActiveSession} />
               </div>
             </div>
           </div>
         </section>
 
+        <div className="hidden print:block">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">{recipe.title}</h1>
+          {recipe.description ? <p className="mt-2 text-sm">{recipe.description}</p> : null}
+        </div>
+
         {hasActiveSession ? (
           <Link
             href={`/pessoal/receitas/${recipe.id}/preparar`}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent-soft/40 px-4 py-3 transition hover:bg-accent-soft/60"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent-soft/40 px-4 py-3 transition hover:bg-accent-soft/60 print:hidden"
           >
             <span className="text-sm font-semibold text-accent">
               Preparo em andamento — toque para continuar
@@ -126,7 +119,7 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
           </Link>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
           {duration ? (
             <span className="rounded-full border border-border/80 bg-surface px-3 py-1.5 text-sm">
               <span className="text-muted">Tempo · </span>
@@ -162,7 +155,9 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
           </span>
         </div>
 
-        <RecipeDetailNav />
+        <div className="print:hidden">
+          <RecipeDetailNav />
+        </div>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start">
           <div className="space-y-8 xl:order-1">
@@ -186,16 +181,18 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
               <RecipeIngredientsPanel
                 ingredients={recipe.ingredients}
                 categoryColor={recipe.category?.color}
+                servings={recipe.servings}
+                editHref={`/pessoal/receitas/${recipe.id}/editar`}
               />
             </div>
 
-            <div className="scroll-mt-24">
+            <div id="preparo" className="scroll-mt-24">
               <RecipeStepsPanel steps={recipe.steps} />
             </div>
 
             <section
               id="fotos"
-              className="scroll-mt-24 rounded-2xl border border-border/70 bg-surface p-5 md:p-6"
+              className="scroll-mt-24 rounded-2xl border border-border/70 bg-surface p-5 md:p-6 print:hidden"
             >
               <RecipePhotoGallery
                 recipeId={recipe.id}
@@ -206,14 +203,14 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
 
             <section
               id="anotacoes"
-              className="scroll-mt-24 rounded-2xl border border-border/70 bg-surface p-5 md:p-6"
+              className="scroll-mt-24 rounded-2xl border border-border/70 bg-surface p-5 md:p-6 print:hidden"
             >
               <RecipeNotesPanel recipeId={recipe.id} notes={recipe.notes} />
             </section>
 
             <section
               id="historico"
-              className="scroll-mt-24 space-y-4 rounded-2xl border border-border/70 bg-surface p-5 md:p-6"
+              className="scroll-mt-24 space-y-4 rounded-2xl border border-border/70 bg-surface p-5 md:p-6 print:hidden"
             >
               <div>
                 <h2 className="font-[family-name:var(--font-display)] text-base font-semibold">
@@ -226,29 +223,34 @@ const ReceitaDetailPage = async ({ params }: ReceitaDetailPageProps) => {
               <RecipeHistoryList history={history} />
             </section>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-              <ProxyActionButton
-                path={`/recipe/${recipe.id}`}
-                method="DELETE"
-                label="Excluir receita"
-                confirmTitle="Excluir receita"
-                confirmMessage={`Excluir "${recipe.title}" permanentemente?`}
-                variant="danger"
-                ariaLabel={`Excluir receita ${recipe.title}`}
-                redirectTo="/pessoal/receitas"
-              />
+            <div className="space-y-4 border-t border-border/70 pt-4 print:hidden">
+              <RecipeLifecycleActions recipe={recipe} />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <ProxyActionButton
+                  path={`/recipe/${recipe.id}`}
+                  method="DELETE"
+                  label="Excluir receita"
+                  confirmTitle="Excluir receita"
+                  confirmMessage={`Excluir "${recipe.title}" permanentemente?`}
+                  variant="danger"
+                  ariaLabel={`Excluir receita ${recipe.title}`}
+                  redirectTo="/pessoal/receitas"
+                />
+              </div>
             </div>
           </div>
 
-          <aside id="ingredientes" className="hidden scroll-mt-24 space-y-4 xl:order-2 xl:sticky xl:top-24 xl:block">
+          <aside className="hidden scroll-mt-24 space-y-4 xl:order-2 xl:sticky xl:top-24 xl:block">
             <RecipeIngredientsPanel
               ingredients={recipe.ingredients}
               categoryColor={recipe.category?.color}
+              servings={recipe.servings}
+              editHref={`/pessoal/receitas/${recipe.id}/editar`}
             />
 
             <Link
               href={`/pessoal/receitas/${recipe.id}/preparar`}
-              className="flex w-full items-center justify-center rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition hover:bg-accent-hover"
+              className="flex w-full items-center justify-center rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition hover:bg-accent-hover print:hidden"
             >
               {hasActiveSession ? "Continuar preparo" : "Iniciar preparo"}
             </Link>

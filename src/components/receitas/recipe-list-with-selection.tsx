@@ -151,6 +151,12 @@ export const RecipeListWithSelection = ({
             >
               Criar receita
             </Link>
+            <Link
+              href="/pessoal/receitas?select=1"
+              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent-soft/40"
+            >
+              Montar lista
+            </Link>
           </div>
         </div>
       ) : (

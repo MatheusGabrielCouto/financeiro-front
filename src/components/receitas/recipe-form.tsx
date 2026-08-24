@@ -17,6 +17,11 @@ import type {
 
 type IngredientDraft = RecipeIngredientInput & { key: string }
 type StepDraft = RecipeStepInput & { key: string }
+type IngredientGroupDraft = {
+  key: string
+  label: string
+  items: IngredientDraft[]
+}
 
 type RecipeFormProps = {
   categories: RecipeCategory[]
@@ -39,6 +44,42 @@ const emptyStep = (): StepDraft => ({
   instruction: "",
   timerMinutes: null,
 })
+
+const emptyGroup = (label = ""): IngredientGroupDraft => ({
+  key: createKey(),
+  label,
+  items: [emptyIngredient()],
+})
+
+const groupIngredientsFromInitial = (
+  ingredients: RecipeIngredientInput[]
+): IngredientGroupDraft[] => {
+  if (ingredients.length === 0) return [emptyGroup()]
+
+  const groups: IngredientGroupDraft[] = []
+  for (const item of ingredients) {
+    const label = item.groupLabel?.trim() || ""
+    const last = groups[groups.length - 1]
+    if (last && last.label === label) {
+      last.items.push({ ...item, key: createKey() })
+      continue
+    }
+    groups.push({
+      key: createKey(),
+      label,
+      items: [{ ...item, key: createKey() }],
+    })
+  }
+  return groups
+}
+
+const moveArrayItem = <T,>(items: T[], from: number, to: number) => {
+  if (to < 0 || to >= items.length) return items
+  const next = [...items]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
 
 const DIFFICULTY_OPTIONS: { value: RecipeDifficulty; label: string }[] = [
   { value: "EASY", label: RECIPE_DIFFICULTY_LABELS.EASY },
@@ -151,10 +192,10 @@ export const RecipeForm = ({ categories, initial, cancelHref }: RecipeFormProps)
     initial?.difficulty ?? ""
   )
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "")
-  const [ingredients, setIngredients] = useState<IngredientDraft[]>(
+  const [ingredientGroups, setIngredientGroups] = useState<IngredientGroupDraft[]>(
     initial?.ingredients.length
-      ? initial.ingredients.map((item) => ({ ...item, key: item.id }))
-      : [emptyIngredient()]
+      ? groupIngredientsFromInitial(initial.ingredients)
+      : [emptyGroup()]
   )
   const [steps, setSteps] = useState<StepDraft[]>(
     initial?.steps.length
@@ -169,7 +210,18 @@ export const RecipeForm = ({ categories, initial, cancelHref }: RecipeFormProps)
     [categories, categoryId]
   )
 
-  const validIngredientCount = ingredients.filter((item) => item.name.trim()).length
+  const flatIngredients = useMemo(
+    () =>
+      ingredientGroups.flatMap((group) =>
+        group.items.map((item) => ({
+          ...item,
+          groupLabel: group.label.trim() || null,
+        }))
+      ),
+    [ingredientGroups]
+  )
+
+  const validIngredientCount = flatIngredients.filter((item) => item.name.trim()).length
   const validStepCount = steps.filter((item) => item.instruction.trim()).length
 
   const backHref =
@@ -184,7 +236,7 @@ export const RecipeForm = ({ categories, initial, cancelHref }: RecipeFormProps)
       return
     }
 
-    const validIngredients = ingredients.filter((item) => item.name.trim())
+    const validIngredients = flatIngredients.filter((item) => item.name.trim())
     const validSteps = steps.filter((item) => item.instruction.trim())
 
     const body: CreateRecipeBody = {
@@ -413,126 +465,239 @@ export const RecipeForm = ({ categories, initial, cancelHref }: RecipeFormProps)
                   Ingredientes
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  Quantidade, unidade e nome. Use grupos para bases ou molhos.
+                  Quantidade, unidade e nome. Agrupe por seção quando fizer sentido.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIngredients((current) => [...current, emptyIngredient()])}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold transition hover:bg-accent-soft/40"
-                aria-label="Adicionar ingrediente"
-              >
-                <IconPlus className="h-4 w-4" />
-                Adicionar
-              </button>
-            </div>
-
-            <div className="hidden gap-2 px-1 text-xs font-medium uppercase tracking-wide text-muted sm:grid sm:grid-cols-12">
-              <span className="sm:col-span-12">Grupo</span>
-              <span className="sm:col-span-2">Qtd</span>
-              <span className="sm:col-span-2">Un.</span>
-              <span className="sm:col-span-7">Ingrediente</span>
-            </div>
-
-            <ul className="space-y-3">
-              {ingredients.map((item, index) => (
-                <li
-                  key={item.key}
-                  className="grid gap-2 rounded-xl border border-border/70 bg-background/50 p-3 sm:grid-cols-12"
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIngredientGroups((current) => [...current, emptyGroup("Novo grupo")])}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold transition hover:bg-accent-soft/40"
+                  aria-label="Adicionar seção"
                 >
-                  <div className="flex items-center justify-between gap-2 sm:col-span-12 sm:hidden">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-                      Ingrediente {index + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setIngredients((current) =>
-                          current.length === 1
-                            ? current
-                            : current.filter((row) => row.key !== item.key)
-                        )
+                  Nova seção
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setIngredientGroups((current) => {
+                      if (current.length === 0) return [emptyGroup()]
+                      const next = [...current]
+                      const last = next[next.length - 1]
+                      next[next.length - 1] = {
+                        ...last,
+                        items: [...last.items, emptyIngredient()],
                       }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted"
-                      aria-label={`Remover ingrediente ${index + 1}`}
-                      tabIndex={0}
-                    >
-                      <IconTrash className="h-4 w-4" />
-                    </button>
+                      return next
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold transition hover:bg-accent-soft/40"
+                  aria-label="Adicionar ingrediente"
+                >
+                  <IconPlus className="h-4 w-4" />
+                  Adicionar
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {ingredientGroups.map((group, groupIndex) => (
+                <div
+                  key={group.key}
+                  className="space-y-3 rounded-2xl border border-border/70 bg-background/40 p-4"
+                >
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="min-w-0 flex-1 space-y-1.5">
+                      <span className="text-sm font-medium">Seção (opcional)</span>
+                      <input
+                        value={group.label}
+                        onChange={(event) =>
+                          setIngredientGroups((current) =>
+                            current.map((row, index) =>
+                              index === groupIndex
+                                ? { ...row, label: event.target.value }
+                                : row
+                            )
+                          )
+                        }
+                        className={fieldClass}
+                        placeholder="Ex.: Base de espresso"
+                        aria-label={`Nome da seção ${groupIndex + 1}`}
+                      />
+                    </label>
+                    {ingredientGroups.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setIngredientGroups((current) =>
+                            current.filter((_, index) => index !== groupIndex)
+                          )
+                        }
+                        className="rounded-xl border border-border px-3 py-2.5 text-sm font-semibold text-danger"
+                        aria-label={`Remover seção ${groupIndex + 1}`}
+                      >
+                        Remover seção
+                      </button>
+                    ) : null}
                   </div>
 
-                  <input
-                    value={item.groupLabel ?? ""}
-                    onChange={(event) =>
-                      setIngredients((current) =>
-                        current.map((row, rowIndex) =>
-                          rowIndex === index
-                            ? { ...row, groupLabel: event.target.value }
+                  <ul className="space-y-3">
+                    {group.items.map((item, itemIndex) => (
+                      <li
+                        key={item.key}
+                        className="grid gap-2 rounded-xl border border-border/70 bg-surface p-3 sm:grid-cols-12"
+                      >
+                        <input
+                          value={item.quantity ?? ""}
+                          onChange={(event) =>
+                            setIngredientGroups((current) =>
+                              current.map((row, gIndex) =>
+                                gIndex === groupIndex
+                                  ? {
+                                      ...row,
+                                      items: row.items.map((entry, eIndex) =>
+                                        eIndex === itemIndex
+                                          ? { ...entry, quantity: event.target.value }
+                                          : entry
+                                      ),
+                                    }
+                                  : row
+                              )
+                            )
+                          }
+                          className={`${fieldClass} sm:col-span-2`}
+                          placeholder="36"
+                          aria-label={`Quantidade ${itemIndex + 1}`}
+                        />
+                        <input
+                          value={item.unit ?? ""}
+                          onChange={(event) =>
+                            setIngredientGroups((current) =>
+                              current.map((row, gIndex) =>
+                                gIndex === groupIndex
+                                  ? {
+                                      ...row,
+                                      items: row.items.map((entry, eIndex) =>
+                                        eIndex === itemIndex
+                                          ? { ...entry, unit: event.target.value }
+                                          : entry
+                                      ),
+                                    }
+                                  : row
+                              )
+                            )
+                          }
+                          className={`${fieldClass} sm:col-span-2`}
+                          placeholder="g"
+                          aria-label={`Unidade ${itemIndex + 1}`}
+                        />
+                        <input
+                          value={item.name}
+                          onChange={(event) =>
+                            setIngredientGroups((current) =>
+                              current.map((row, gIndex) =>
+                                gIndex === groupIndex
+                                  ? {
+                                      ...row,
+                                      items: row.items.map((entry, eIndex) =>
+                                        eIndex === itemIndex
+                                          ? { ...entry, name: event.target.value }
+                                          : entry
+                                      ),
+                                    }
+                                  : row
+                              )
+                            )
+                          }
+                          className={`${fieldClass} sm:col-span-5`}
+                          placeholder="Nome do ingrediente"
+                          aria-label={`Nome do ingrediente ${itemIndex + 1}`}
+                        />
+                        <div className="flex gap-1 sm:col-span-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setIngredientGroups((current) =>
+                                current.map((row, gIndex) =>
+                                  gIndex === groupIndex
+                                    ? {
+                                        ...row,
+                                        items: moveArrayItem(row.items, itemIndex, itemIndex - 1),
+                                      }
+                                    : row
+                                )
+                              )
+                            }
+                            disabled={itemIndex === 0}
+                            className="h-10 flex-1 rounded-lg border border-border text-sm font-semibold disabled:opacity-40"
+                            aria-label="Subir ingrediente"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setIngredientGroups((current) =>
+                                current.map((row, gIndex) =>
+                                  gIndex === groupIndex
+                                    ? {
+                                        ...row,
+                                        items: moveArrayItem(row.items, itemIndex, itemIndex + 1),
+                                      }
+                                    : row
+                                )
+                              )
+                            }
+                            disabled={itemIndex === group.items.length - 1}
+                            className="h-10 flex-1 rounded-lg border border-border text-sm font-semibold disabled:opacity-40"
+                            aria-label="Descer ingrediente"
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setIngredientGroups((current) =>
+                                current.map((row, gIndex) => {
+                                  if (gIndex !== groupIndex) return row
+                                  if (row.items.length === 1) {
+                                    return { ...row, items: [emptyIngredient()] }
+                                  }
+                                  return {
+                                    ...row,
+                                    items: row.items.filter((_, eIndex) => eIndex !== itemIndex),
+                                  }
+                                })
+                              )
+                            }
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border text-muted"
+                            aria-label={`Remover ingrediente ${itemIndex + 1}`}
+                          >
+                            <IconTrash className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setIngredientGroups((current) =>
+                        current.map((row, gIndex) =>
+                          gIndex === groupIndex
+                            ? { ...row, items: [...row.items, emptyIngredient()] }
                             : row
                         )
                       )
                     }
-                    className={`${fieldClass} sm:col-span-12`}
-                    placeholder="Grupo (opcional) — ex.: Base de espresso"
-                    aria-label={`Grupo do ingrediente ${index + 1}`}
-                  />
-                  <input
-                    value={item.quantity ?? ""}
-                    onChange={(event) =>
-                      setIngredients((current) =>
-                        current.map((row, rowIndex) =>
-                          rowIndex === index ? { ...row, quantity: event.target.value } : row
-                        )
-                      )
-                    }
-                    className={`${fieldClass} sm:col-span-2`}
-                    placeholder="36"
-                    aria-label={`Quantidade do ingrediente ${index + 1}`}
-                  />
-                  <input
-                    value={item.unit ?? ""}
-                    onChange={(event) =>
-                      setIngredients((current) =>
-                        current.map((row, rowIndex) =>
-                          rowIndex === index ? { ...row, unit: event.target.value } : row
-                        )
-                      )
-                    }
-                    className={`${fieldClass} sm:col-span-2`}
-                    placeholder="g"
-                    aria-label={`Unidade do ingrediente ${index + 1}`}
-                  />
-                  <input
-                    value={item.name}
-                    onChange={(event) =>
-                      setIngredients((current) =>
-                        current.map((row, rowIndex) =>
-                          rowIndex === index ? { ...row, name: event.target.value } : row
-                        )
-                      )
-                    }
-                    className={`${fieldClass} sm:col-span-7`}
-                    placeholder="Nome do ingrediente"
-                    aria-label={`Nome do ingrediente ${index + 1}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setIngredients((current) =>
-                        current.length === 1
-                          ? current
-                          : current.filter((row) => row.key !== item.key)
-                      )
-                    }
-                    className="hidden h-10 w-10 items-center justify-center rounded-lg border border-border text-muted transition hover:bg-accent-soft/40 sm:col-span-1 sm:inline-flex"
-                    aria-label={`Remover ingrediente ${index + 1}`}
-                    tabIndex={0}
+                    className="text-sm font-semibold text-accent hover:underline"
                   >
-                    <IconTrash className="h-4 w-4" />
+                    + Item nesta seção
                   </button>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
 
           <section className={sectionClass} aria-labelledby="recipe-steps-heading">
@@ -572,21 +737,41 @@ export const RecipeForm = ({ categories, initial, cancelHref }: RecipeFormProps)
                       </span>
                       <span className="text-sm font-semibold">Passo {index + 1}</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSteps((current) =>
-                          current.length === 1
-                            ? current
-                            : current.filter((row) => row.key !== item.key)
-                        )
-                      }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted transition hover:bg-accent-soft/40"
-                      aria-label={`Remover passo ${index + 1}`}
-                      tabIndex={0}
-                    >
-                      <IconTrash className="h-4 w-4" />
-                    </button>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSteps((current) => moveArrayItem(current, index, index - 1))}
+                        disabled={index === 0}
+                        className="h-8 w-8 rounded-lg border border-border text-sm font-semibold disabled:opacity-40"
+                        aria-label={`Subir passo ${index + 1}`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSteps((current) => moveArrayItem(current, index, index + 1))}
+                        disabled={index === steps.length - 1}
+                        className="h-8 w-8 rounded-lg border border-border text-sm font-semibold disabled:opacity-40"
+                        aria-label={`Descer passo ${index + 1}`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSteps((current) =>
+                            current.length === 1
+                              ? current
+                              : current.filter((row) => row.key !== item.key)
+                          )
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted transition hover:bg-accent-soft/40"
+                        aria-label={`Remover passo ${index + 1}`}
+                        tabIndex={0}
+                      >
+                        <IconTrash className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <textarea

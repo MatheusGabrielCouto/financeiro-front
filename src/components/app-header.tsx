@@ -2,6 +2,7 @@
 
 import { KeyboardEvent } from "react"
 import { IconMenu, IconSidebar } from "@/components/icons"
+import { CommandPalette } from "@/components/command-palette"
 import { HeaderBreadcrumb } from "@/components/header-breadcrumb"
 import { HeaderNotifications } from "@/components/header-notifications"
 import { ProfileMenu } from "@/components/profile-menu"
@@ -63,6 +64,8 @@ export const AppHeader = ({
           crumbs={pageMeta.crumbs}
           section={pageMeta.section}
         />
+
+        <CommandPalette />
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle />

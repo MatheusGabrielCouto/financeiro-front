@@ -10,6 +10,7 @@ export type RecipeExportPayload = {
 }
 
 export type RecipeExportItem = {
+  slug: string
   title: string
   description: string
   category: string | null
@@ -37,6 +38,7 @@ const difficultyToText = (difficulty: RecipeDifficulty | null) => {
 }
 
 export const toRecipeExportItem = (recipe: Recipe): RecipeExportItem => ({
+  slug: recipe.slug,
   title: recipe.title,
   description: recipe.description,
   category: recipe.category?.name ?? null,
@@ -80,6 +82,10 @@ const formatRecipeBlock = (recipe: RecipeExportItem, includeCategoryLine: boolea
 
   if (includeCategoryLine && recipe.category) {
     lines.push(`Categoria: ${recipe.category}`)
+  }
+
+  if (recipe.slug) {
+    lines.push(`Slug: ${recipe.slug}`)
   }
 
   if (recipe.description.trim()) {

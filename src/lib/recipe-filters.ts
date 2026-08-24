@@ -16,6 +16,7 @@ export type RecipeSearchParams = {
   cooked?: string
   uncategorized?: string
   sort?: string
+  archived?: string
 }
 
 export type RecipeFilterState = {
@@ -73,6 +74,7 @@ export const hasRecipeListFilters = (
     params.categoryId ||
       params.q?.trim() ||
       favoritesOnly ||
+      params.archived === "1" ||
       hasRecipeAdvancedFilters(filters)
   )
 }
@@ -81,6 +83,7 @@ export const buildRecipeListQuery = (params?: {
   categoryId?: string
   search?: string
   includeArchived?: boolean
+  archivedOnly?: boolean
   favoritesOnly?: boolean
   difficulty?: "EASY" | "MEDIUM" | "HARD"
   maxTime?: "15" | "30" | "60"
@@ -92,6 +95,7 @@ export const buildRecipeListQuery = (params?: {
   if (params?.categoryId) query.set("categoryId", params.categoryId)
   if (params?.search) query.set("search", params.search)
   if (params?.includeArchived) query.set("includeArchived", "true")
+  if (params?.archivedOnly) query.set("archivedOnly", "true")
   if (params?.favoritesOnly) query.set("favoritesOnly", "true")
   if (params?.difficulty) query.set("difficulty", params.difficulty)
   if (params?.maxTime) query.set("maxTime", params.maxTime)
@@ -108,6 +112,7 @@ export const buildRecipeApiParams = (
   categoryId: params.uncategorized === "1" ? undefined : params.categoryId,
   search: params.q,
   favoritesOnly,
+  archivedOnly: params.archived === "1",
   difficulty:
     params.difficulty === "EASY" ||
     params.difficulty === "MEDIUM" ||
@@ -170,6 +175,7 @@ export const getActiveRecipeFilterChips = (
   const chips: RecipeActiveFilterChip[] = []
 
   if (favoritesOnly) chips.push({ id: "favorites", label: "Favoritas" })
+  if (params.archived === "1") chips.push({ id: "archived", label: "Arquivadas" })
   if (params.uncategorized === "1") {
     chips.push({ id: "uncategorized", label: "Sem coleção" })
   } else if (params.categoryId && categoryName) {
@@ -212,6 +218,7 @@ export const getRecipeExportScopeLabel = (
   categoryName?: string | null
 ) => {
   if (favoritesOnly) return "Favoritas"
+  if (params.archived === "1") return "Arquivadas"
   if (params.uncategorized === "1") return "Sem coleção"
   if (params.q?.trim()) return `Busca: ${params.q.trim()}`
   if (params.categoryId) return categoryName ?? "Filtradas"

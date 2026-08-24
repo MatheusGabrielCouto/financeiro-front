@@ -4,8 +4,10 @@ import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { IconCheck, IconClose } from "@/components/icons"
+import { RecipeServingsStepper } from "@/components/receitas/recipe-servings-stepper"
 import { getRecipeCategoryVisual } from "@/lib/recipe-colors"
 import { formatIngredientLine } from "@/lib/recipe-labels"
+import { getServingsScale } from "@/lib/recipe-servings"
 import type { Recipe, RecipeCookSession } from "@/lib/types"
 
 type RecipeCookModeProps = {
@@ -39,6 +41,25 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
   const [isCompleting, setIsCompleting] = useState(false)
   const [completedMessage, setCompletedMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [servings, setServings] = useState(recipe.servings ?? 1)
+  const scale = getServingsScale(recipe.servings, servings)
+
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null
+    const requestWakeLock = async () => {
+      try {
+        if ("wakeLock" in navigator) {
+          lock = await navigator.wakeLock.request("screen")
+        }
+      } catch {
+        // browsers may deny wake lock without user gesture or battery saver
+      }
+    }
+    void requestWakeLock()
+    return () => {
+      void lock?.release()
+    }
+  }, [])
 
   useEffect(() => {
     if (session) return
@@ -109,6 +130,28 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
     return () => window.clearInterval(interval)
   }, [isTimerRunning])
 
+  useEffect(() => {
+    if (timerSeconds !== 0) return
+    try {
+      const AudioContextClass =
+        window.AudioContext ||
+        (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!AudioContextClass) return
+      const context = new AudioContextClass()
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      oscillator.type = "sine"
+      oscillator.frequency.value = 880
+      gain.gain.value = 0.08
+      oscillator.connect(gain)
+      gain.connect(context.destination)
+      oscillator.start()
+      oscillator.stop(context.currentTime + 0.4)
+    } catch {
+      // ignore audio errors
+    }
+  }, [timerSeconds])
+
   const ingredientGroups = useMemo(() => {
     const groups = new Map<string, typeof recipe.ingredients>()
     for (const item of recipe.ingredients) {
@@ -131,18 +174,6 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
   const allIngredientsChecked =
     ingredientsTotal === 0 || ingredientsDone >= ingredientsTotal
   const allStepsChecked = stepsTotal === 0 || stepsDone >= stepsTotal
-
-  const firstOpenStepIndex = recipe.steps.findIndex(
-    (step) => !checkedSteps.includes(step.id)
-  )
-  const focusedStepIndex =
-    firstOpenStepIndex === -1
-      ? Math.max(recipe.steps.length - 1, 0)
-      : firstOpenStepIndex
-
-  useEffect(() => {
-    setActiveStepIndex(focusedStepIndex)
-  }, [focusedStepIndex])
 
   const activeStep = recipe.steps[activeStepIndex]
 
@@ -172,6 +203,13 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
   }
 
   const handleComplete = async () => {
+    if (!allStepsChecked) {
+      const confirmed = window.confirm(
+        "Ainda há passos em aberto. Concluir o preparo mesmo assim?"
+      )
+      if (!confirmed) return
+    }
+
     setIsCompleting(true)
     setError(null)
     try {
@@ -337,6 +375,13 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
               </div>
             ) : null}
 
+            <RecipeServingsStepper
+              baseServings={recipe.servings}
+              servings={servings}
+              onServingsChange={setServings}
+              editHref={`/pessoal/receitas/${recipe.id}/editar`}
+            />
+
             {ingredientGroups.map(([groupLabel, items]) => (
               <section key={groupLabel} className="space-y-3">
                 <h2 className={`text-xs font-semibold uppercase tracking-[0.12em] ${visual.label}`}>
@@ -379,7 +424,7 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
                               checked ? "text-muted line-through" : "font-medium"
                             }`}
                           >
-                            {formatIngredientLine(item)}
+                            {formatIngredientLine(item, scale)}
                           </span>
                         </button>
                       </li>
@@ -415,6 +460,10 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
                       {timerSeconds !== null && timerSeconds > 0 ? (
                         <span className="rounded-full bg-accent px-3 py-1.5 font-mono text-sm font-semibold text-white">
                           {formatTimer(timerSeconds)}
+                        </span>
+                      ) : timerSeconds === 0 ? (
+                        <span className="rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-white">
+                          Timer encerrado
                         </span>
                       ) : (
                         <button

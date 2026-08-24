@@ -1,10 +1,17 @@
+"use client"
+
+import { useState } from "react"
 import type { RecipeIngredient } from "@/lib/types"
 import { formatIngredientLine } from "@/lib/recipe-labels"
 import { getRecipeCategoryVisual } from "@/lib/recipe-colors"
+import { getServingsScale } from "@/lib/recipe-servings"
+import { RecipeServingsStepper } from "@/components/receitas/recipe-servings-stepper"
 
 type RecipeIngredientsPanelProps = {
   ingredients: RecipeIngredient[]
   categoryColor?: string | null
+  servings?: number | null
+  editHref?: string
 }
 
 type IngredientGroup = {
@@ -33,9 +40,13 @@ const groupIngredients = (ingredients: RecipeIngredient[]): IngredientGroup[] =>
 export const RecipeIngredientsPanel = ({
   ingredients,
   categoryColor,
+  servings,
+  editHref,
 }: RecipeIngredientsPanelProps) => {
   const visual = getRecipeCategoryVisual(categoryColor ?? "violet")
   const groups = groupIngredients(ingredients)
+  const [currentServings, setCurrentServings] = useState(servings ?? 1)
+  const scale = getServingsScale(servings, currentServings)
 
   if (ingredients.length === 0) {
     return (
@@ -55,6 +66,13 @@ export const RecipeIngredientsPanel = ({
           {ingredients.length} item{ingredients.length === 1 ? "" : "s"}
         </p>
       </div>
+
+      <RecipeServingsStepper
+        baseServings={servings ?? null}
+        servings={currentServings}
+        onServingsChange={setCurrentServings}
+        editHref={editHref}
+      />
 
       <div className="space-y-4">
         {groups.map((group, groupIndex) => (
@@ -76,7 +94,7 @@ export const RecipeIngredientsPanel = ({
                     className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent"
                     aria-hidden
                   />
-                  <span>{formatIngredientLine(item)}</span>
+                  <span>{formatIngredientLine(item, scale)}</span>
                 </li>
               ))}
             </ul>

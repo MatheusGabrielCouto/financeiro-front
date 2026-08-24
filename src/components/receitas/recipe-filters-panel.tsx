@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react"
 import { IconChevron } from "@/components/icons"
 import { RecipeAdvancedFilters } from "@/components/receitas/recipe-advanced-filters"
 import { RecipeCategoryChips } from "@/components/receitas/recipe-category-chips"
+import { RecipeCategoryManager } from "@/components/receitas/recipe-category-manager"
 import {
   countActiveRecipeFilters,
   getActiveRecipeFilterChips,
@@ -21,6 +22,8 @@ type RecipeFiltersPanelProps = {
   activeCategoryId?: string
   favoritesOnly: boolean
   uncategorized: boolean
+  archivedOnly?: boolean
+  archivedCount?: number
   activeCategoryName?: string | null
   filters: RecipeFilterState
   counts: {
@@ -39,6 +42,8 @@ export const RecipeFiltersPanel = ({
   activeCategoryId,
   favoritesOnly,
   uncategorized,
+  archivedOnly = false,
+  archivedCount = 0,
   activeCategoryName,
   filters,
   counts,
@@ -51,6 +56,7 @@ export const RecipeFiltersPanel = ({
   const filterParams = {
     categoryId: activeCategoryId,
     uncategorized: uncategorized ? "1" : undefined,
+    archived: archivedOnly ? "1" : undefined,
     difficulty: filters.difficulty === "all" ? undefined : filters.difficulty,
     maxTime: filters.maxTime === "all" ? undefined : filters.maxTime,
     cooked: filters.cooked === "all" ? undefined : filters.cooked,
@@ -198,9 +204,12 @@ export const RecipeFiltersPanel = ({
             activeCategoryId={activeCategoryId}
             favoritesOnly={favoritesOnly}
             uncategorized={uncategorized}
+            archivedOnly={archivedOnly}
+            archivedCount={archivedCount}
             totalCount={totalCount}
             favoriteCount={favoriteCount}
           />
+          <RecipeCategoryManager categories={categories} variant="dialog" />
 
           <RecipeAdvancedFilters
             activeDifficulty={filters.difficulty}

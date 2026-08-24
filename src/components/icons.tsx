@@ -83,6 +83,15 @@ export const IconClose = ({ className }: IconProps) => (
   </svg>
 )
 
+export const IconSearch = ({ className }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12Zm0 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm7.3 10.9 3.4 3.4-1.4 1.4-3.4-3.4 1.4-1.4Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
 export const IconLogout = ({ className }: IconProps) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path
