@@ -74,7 +74,7 @@ export const StudySubjectForm = () => {
           <p className="truncate text-sm font-semibold">
             {title.trim() || "Nome da matéria"}
           </p>
-          <p className="text-xs text-muted">Assim ela vai aparecer em /estudos</p>
+          <p className="text-xs text-muted">Assim ela vai aparecer em /pessoal/estudos</p>
         </div>
       </div>
 

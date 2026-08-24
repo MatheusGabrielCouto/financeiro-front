@@ -52,6 +52,8 @@ import type {
   CreateStudySubjectBody,
   UpdateStudySubjectBody,
   LogStudySessionBody,
+  LogStudySessionResponse,
+  UpdateStudySessionBody,
   CreatePlannedDebtLineBody,
   CreatePlannedExpenseBody,
   UpdatePlannedDebtLineBody,
@@ -559,7 +561,25 @@ export const deleteStudySubject = (id: string) =>
   apiFetch<{ success: true }>(`/study-subject/${id}`, { method: "DELETE" })
 
 export const logStudySession = (id: string, body: LogStudySessionBody) =>
-  apiFetch<StudySubject>(`/study-subject/${id}/session`, { method: "POST", body })
+  apiFetch<LogStudySessionResponse>(`/study-subject/${id}/session`, {
+    method: "POST",
+    body,
+  })
+
+export const updateStudySession = (
+  subjectId: string,
+  sessionId: string,
+  body: UpdateStudySessionBody
+) =>
+  apiFetch<StudySession>(`/study-subject/${subjectId}/session/${sessionId}`, {
+    method: "PATCH",
+    body,
+  })
+
+export const deleteStudySession = (subjectId: string, sessionId: string) =>
+  apiFetch<{ success: true }>(`/study-subject/${subjectId}/session/${sessionId}`, {
+    method: "DELETE",
+  })
 
 export const getMedicines = () => apiFetch<Medicine[]>("/medicine")
 

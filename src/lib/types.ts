@@ -632,6 +632,16 @@ export type LogStudySessionBody = {
   date?: string
 }
 
+export type UpdateStudySessionBody = {
+  skill?: string
+  topic?: string
+}
+
+export type LogStudySessionResponse = {
+  session: StudySession
+  subject: StudySubject
+}
+
 export type CaixinhaBreakdownItem = {
   id: string
   type: "deposit" | "withdrawal"

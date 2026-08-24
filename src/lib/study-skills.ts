@@ -5,6 +5,9 @@ export const STUDY_SKILLS = [
   { id: "speaking", label: "Speaking" },
   { id: "leitura", label: "Leitura" },
   { id: "escrita", label: "Escrita" },
+  { id: "revisao", label: "Revisão" },
+  { id: "pratica", label: "Prática" },
+  { id: "teoria", label: "Teoria" },
 ] as const
 
 export type StudySkillId = (typeof STUDY_SKILLS)[number]["id"]

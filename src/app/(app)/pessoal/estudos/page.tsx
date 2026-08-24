@@ -1,3 +1,5 @@
+import Link from "next/link"
+import { Suspense } from "react"
 import { redirect } from "next/navigation"
 import { ExportDataButtons } from "@/components/export-data-buttons"
 import { IconStudy } from "@/components/icons"
@@ -8,7 +10,17 @@ import { ApiError } from "@/lib/api-server"
 import { getStudySessions, getStudySubjects } from "@/lib/finance-api"
 import { computeStudyStreak } from "@/lib/study-streak"
 
-const EstudosPage = async () => {
+type EstudosPageProps = {
+  searchParams: Promise<{ subject?: string }>
+}
+
+const PomodoroFallback = () => (
+  <div className="h-64 animate-pulse rounded-2xl border border-border/80 bg-surface" />
+)
+
+const EstudosPage = async ({ searchParams }: EstudosPageProps) => {
+  const params = await searchParams
+
   try {
     const subjects = await getStudySubjects({ includeArchived: true })
     const sessionsBySubject = await Promise.all(
@@ -33,6 +45,13 @@ const EstudosPage = async () => {
       subjects.map((subject, index) => [subject.id, sessionsBySubject[index]])
     )
 
+    const continueSubject =
+      activeSubjects
+        .filter((subject) => subject.weekProgressPct < 100)
+        .sort((a, b) => a.weekProgressPct - b.weekProgressPct)[0] ??
+      activeSubjects[0] ??
+      null
+
     const csvHeaders = ["Matéria", "Meta semanal (h)", "Horas na semana", "Progresso (%)"]
     const csvRows = subjects.map((subject) => [
       subject.title,
@@ -47,17 +66,28 @@ const EstudosPage = async () => {
           <div className="relative bg-gradient-to-br from-slate-900 via-slate-900 to-teal-900 px-5 py-6 text-white md:px-7 md:py-7">
             <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-teal-400/20 blur-3xl" />
 
-            <div className="relative max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-200/90">
-                Vida pessoal
-              </p>
-              <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
-                Estudos
-              </h1>
-              <p className="mt-2 text-sm text-slate-300">
-                Estudo por conta própria, no seu ritmo — acompanhe horas por
-                matéria, o que praticou e use o Pomodoro para manter o foco.
-              </p>
+            <div className="relative flex flex-wrap items-start justify-between gap-5">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-200/90">
+                  Vida pessoal
+                </p>
+                <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
+                  Estudos
+                </h1>
+                <p className="mt-2 text-sm text-slate-300">
+                  Estudo por conta própria, no seu ritmo — acompanhe horas por
+                  matéria, o que praticou e use o Pomodoro para manter o foco.
+                </p>
+              </div>
+
+              {continueSubject ? (
+                <Link
+                  href={`/pessoal/estudos?subject=${continueSubject.id}#pomodoro-timer`}
+                  className="interactive-lift inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-teal-50"
+                >
+                  Continuar · {continueSubject.title}
+                </Link>
+              ) : null}
             </div>
 
             <div className="relative mt-7 grid grid-cols-2 gap-3 sm:max-w-lg sm:grid-cols-4">
@@ -89,7 +119,12 @@ const EstudosPage = async () => {
           </div>
         </section>
 
-        <PomodoroTimer subjects={activeSubjects} />
+        <Suspense fallback={<PomodoroFallback />}>
+          <PomodoroTimer
+            subjects={activeSubjects}
+            initialSubjectId={params.subject}
+          />
+        </Suspense>
 
         <section className="grid gap-4 xl:grid-cols-[1.35fr_0.95fr]">
           <div className="space-y-4">
