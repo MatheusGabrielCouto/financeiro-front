@@ -50,16 +50,19 @@ export const RecipeIngredientsPanel = ({
 
   if (ingredients.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
+      <div className="recipe-section-card border-dashed px-4 py-10 text-center">
         <p className="text-sm text-muted">Nenhum ingrediente cadastrado</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-border/70 bg-surface p-5">
+    <div className="recipe-section-card space-y-4 p-4 sm:p-5">
       <div>
-        <h2 className="font-[family-name:var(--font-display)] text-base font-semibold">
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-muted">
+          Lista
+        </p>
+        <h2 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight">
           Ingredientes
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -79,22 +82,22 @@ export const RecipeIngredientsPanel = ({
           <div key={`${group.label ?? "default"}-${groupIndex}`}>
             {group.label ? (
               <p
-                className={`mb-2 text-xs font-semibold uppercase tracking-[0.12em] ${visual.label}`}
+                className={`mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${visual.label}`}
               >
                 {group.label}
               </p>
             ) : null}
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70">
               {group.items.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/50 px-3 py-2.5 text-sm"
+                  className="flex items-start gap-3 bg-background/40 px-3.5 py-3 text-sm sm:px-4"
                 >
                   <span
-                    className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
                     aria-hidden
                   />
-                  <span>{formatIngredientLine(item, scale)}</span>
+                  <span className="leading-relaxed">{formatIngredientLine(item, scale)}</span>
                 </li>
               ))}
             </ul>

@@ -270,10 +270,10 @@ export const RecipeExportButton = ({
         type="button"
         onClick={() => setOpen(true)}
         disabled={recipeCount === 0}
-        className={className}
+        className={`inline-flex items-center justify-center gap-1.5 disabled:cursor-not-allowed ${className}`.trim()}
         aria-label="Exportar receitas"
       >
-        <IconExport className="h-4 w-4" />
+        <IconExport className="h-4 w-4 shrink-0" aria-hidden />
         Exportar
       </button>
 

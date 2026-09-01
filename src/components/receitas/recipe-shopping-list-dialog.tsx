@@ -92,7 +92,7 @@ export const RecipeShoppingListDialog = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shopping-list-dialog-title"
@@ -104,15 +104,15 @@ export const RecipeShoppingListDialog = ({
         onClick={onClose}
       />
 
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-hidden rounded-3xl border border-border/70 bg-surface shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-border/70 px-5 py-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+      <div className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-border/70 bg-surface shadow-xl sm:max-h-[90vh] sm:rounded-3xl">
+        <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-muted">
               Lista de compras
             </p>
             <h2
               id="shopping-list-dialog-title"
-              className="mt-1 font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight"
+              className="mt-1 font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight sm:text-xl"
             >
               Prévia da lista
             </h2>
@@ -120,14 +120,14 @@ export const RecipeShoppingListDialog = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-border p-2 transition hover:bg-accent-soft/40"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border transition hover:bg-accent-soft/40"
             aria-label="Fechar"
           >
             <IconClose className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="max-h-[calc(90vh-8rem)] overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
           {isLoading ? (
             <div className="space-y-3">
               {Array.from({ length: 6 }).map((_, index) => (
@@ -148,25 +148,27 @@ export const RecipeShoppingListDialog = ({
           {preview && !isLoading ? (
             <div className="space-y-5">
               <div>
-                <label htmlFor="shopping-list-title" className="text-sm font-semibold">
-                  Título da lista
+                <label htmlFor="shopping-list-title" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                  Título
                 </label>
                 <input
                   id="shopping-list-title"
                   type="text"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
-                  className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+                  className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none ring-accent focus:ring-2"
                 />
               </div>
 
               <div>
-                <p className="text-sm font-semibold">Receitas selecionadas</p>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                  Receitas ({preview.recipes.length})
+                </p>
+                <div className="recipe-chip-scroll mt-2">
                   {preview.recipes.map((recipe) => (
                     <span
                       key={recipe.id}
-                      className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium"
+                      className="shrink-0 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium"
                     >
                       {recipe.title}
                     </span>
@@ -175,14 +177,14 @@ export const RecipeShoppingListDialog = ({
               </div>
 
               <div>
-                <p className="text-sm font-semibold">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                   Ingredientes ({preview.items.length})
                 </p>
                 <ul className="mt-3 space-y-2">
                   {preview.items.map((item, index) => (
                     <li
                       key={`${item.name}-${index}`}
-                      className="rounded-2xl border border-border/70 bg-background/50 px-4 py-3 text-sm"
+                      className="recipe-section-card px-4 py-3 text-sm"
                     >
                       {formatIngredientLine(item)}
                     </li>
@@ -193,11 +195,11 @@ export const RecipeShoppingListDialog = ({
           ) : null}
         </div>
 
-        <div className="flex gap-2 border-t border-border/70 px-5 py-4">
+        <div className="recipe-safe-bottom flex gap-2 border-t border-border/70 px-4 pt-3 sm:px-5">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-accent-soft/40"
+            className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:bg-accent-soft/40 sm:py-2.5"
           >
             Voltar
           </button>
@@ -205,9 +207,9 @@ export const RecipeShoppingListDialog = ({
             type="button"
             onClick={handleSave}
             disabled={isLoading || isSaving || !preview || !title.trim()}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:py-2.5"
           >
-            <IconCheck className="h-4 w-4" />
+            <IconCheck className="h-4 w-4 shrink-0" aria-hidden />
             {isSaving ? "Salvando..." : "Salvar lista"}
           </button>
         </div>

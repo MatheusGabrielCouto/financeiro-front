@@ -40,14 +40,14 @@ export const RecipeServingsStepper = ({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <span className="text-sm font-medium">Porções</span>
-      <div className="inline-flex items-center rounded-xl border border-border bg-background">
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-background/50 p-3">
+      <span className="text-sm font-semibold">Porções</span>
+      <div className="inline-flex items-center overflow-hidden rounded-xl border border-border bg-background shadow-sm">
         <button
           type="button"
           onClick={handleDecrease}
           disabled={servings <= 1}
-          className="h-10 w-10 rounded-l-xl text-lg font-semibold transition hover:bg-accent-soft/40 disabled:opacity-40"
+          className="h-11 w-11 text-lg font-semibold transition hover:bg-accent-soft/40 disabled:opacity-40"
           aria-label="Diminuir porções"
         >
           −
@@ -58,7 +58,7 @@ export const RecipeServingsStepper = ({
         <button
           type="button"
           onClick={handleIncrease}
-          className="h-10 w-10 rounded-r-xl text-lg font-semibold transition hover:bg-accent-soft/40"
+          className="h-11 w-11 text-lg font-semibold transition hover:bg-accent-soft/40"
           aria-label="Aumentar porções"
         >
           +

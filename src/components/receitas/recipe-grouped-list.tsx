@@ -23,7 +23,7 @@ export const RecipeGroupedList = ({
   const uncategorized = recipes.filter((recipe) => !recipe.categoryId)
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 sm:space-y-10">
       {sortedCategories.map((category) => {
         const categoryRecipes = recipes.filter((recipe) => recipe.categoryId === category.id)
         if (categoryRecipes.length === 0) return null
@@ -32,14 +32,14 @@ export const RecipeGroupedList = ({
 
         return (
           <section key={category.id} aria-labelledby={`recipe-section-${category.id}`}>
-            <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <header className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-border/50 pb-3">
               <div>
-                <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${visual.label}`}>
+                <p className={`text-[0.6875rem] font-semibold uppercase tracking-[0.16em] ${visual.label}`}>
                   Coleção
                 </p>
                 <h2
                   id={`recipe-section-${category.id}`}
-                  className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight md:text-2xl"
+                  className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight sm:text-2xl"
                 >
                   <span aria-hidden className="mr-2">
                     {category.emoji}
@@ -47,7 +47,7 @@ export const RecipeGroupedList = ({
                   {category.name}
                 </h2>
               </div>
-              <p className="text-sm text-muted">
+              <p className="recipe-meta-pill text-xs">
                 {categoryRecipes.length} receita{categoryRecipes.length === 1 ? "" : "s"}
               </p>
             </header>
@@ -69,7 +69,7 @@ export const RecipeGroupedList = ({
 
       {uncategorized.length > 0 ? (
         <section aria-labelledby="recipe-section-uncategorized">
-          <header className="mb-4">
+          <header className="mb-4 border-b border-border/50 pb-3">
             <h2
               id="recipe-section-uncategorized"
               className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight"

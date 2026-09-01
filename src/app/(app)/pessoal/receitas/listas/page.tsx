@@ -2,68 +2,94 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { IconCheck } from "@/components/icons"
 import { RecipeShoppingListCard } from "@/components/receitas/recipe-shopping-list-card"
+import {
+  RecipePageHeader,
+  RecipeSectionHeader,
+} from "@/components/receitas/recipe-layout"
 import { ApiError } from "@/lib/api-server"
 import { getRecipeShoppingLists } from "@/lib/finance-api"
 
 const ListasPage = async () => {
   try {
     const lists = await getRecipeShoppingLists()
+    const totalItems = lists.reduce((sum, list) => sum + list.itemCount, 0)
+    const pendingItems = lists.reduce(
+      (sum, list) => sum + (list.itemCount - list.checkedCount),
+      0
+    )
+    const completedLists = lists.filter(
+      (list) => list.itemCount > 0 && list.checkedCount >= list.itemCount
+    ).length
 
     return (
-      <div className="space-y-6">
-        <section className="overflow-hidden rounded-3xl border border-border/70 dark:border-border/50">
-          <div className="relative bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 px-5 py-6 text-white md:px-7 md:py-7">
-            <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
+      <div className="space-y-5 pb-24 sm:space-y-6 sm:pb-6">
+        <RecipePageHeader
+          eyebrow="Receitas"
+          title="Listas de compras"
+          subtitle="Monte listas a partir das receitas, marque na loja e reutilize quando quiser."
+          stats={[
+            { label: "Listas", value: lists.length },
+            { label: "Pendentes", value: pendingItems },
+            { label: "Concluídas", value: completedLists },
+          ]}
+          actions={
+            <Link
+              href="/pessoal/receitas?select=1"
+              className="interactive-lift inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover"
+            >
+              <IconCheck className="h-4 w-4 shrink-0" aria-hidden />
+              Nova lista
+            </Link>
+          }
+        />
 
-            <div className="relative flex flex-wrap items-start justify-between gap-5">
-              <div className="max-w-2xl">
-                <Link
-                  href="/pessoal/receitas"
-                  className="text-sm font-medium text-emerald-200/90 transition hover:text-white"
-                >
-                  ← Livro de receitas
-                </Link>
-                <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
-                  Listas de compras
-                </h1>
-                <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-300">
-                  Suas listas salvas a partir de receitas selecionadas. Marque os itens na loja e
-                  reutilize quando quiser.
-                </p>
-              </div>
-
-              <Link
-                href="/pessoal/receitas?select=1"
-                className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
-              >
-                <IconCheck className="h-4 w-4" />
-                Nova lista
-              </Link>
-            </div>
-          </div>
-        </section>
+        <div className="sm:hidden">
+          <Link
+            href="/pessoal/receitas"
+            className="text-sm font-semibold text-accent hover:underline"
+          >
+            ← Voltar ao livro de receitas
+          </Link>
+        </div>
 
         {lists.length === 0 ? (
-          <div className="panel-soft rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-            <IconCheck className="mx-auto h-10 w-10 text-muted" />
+          <div className="recipe-section-card border-dashed px-6 py-16 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft/40 text-accent">
+              <IconCheck className="h-7 w-7" />
+            </span>
             <p className="mt-4 font-medium">Nenhuma lista salva ainda</p>
             <p className="mt-2 text-sm text-muted">
-              Selecione receitas no livro de receitas e gere sua primeira lista de compras.
+              Selecione receitas no livro e gere sua primeira lista de compras.
             </p>
             <Link
               href="/pessoal/receitas?select=1"
-              className="mt-5 inline-flex rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="mt-6 inline-flex w-full max-w-xs items-center justify-center rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white hover:bg-accent-hover sm:w-auto"
             >
               Montar lista
             </Link>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {lists.map((list) => (
-              <RecipeShoppingListCard key={list.id} list={list} />
-            ))}
-          </div>
+          <>
+            <RecipeSectionHeader
+              eyebrow="Suas listas"
+              title={`${lists.length} lista${lists.length === 1 ? "" : "s"} · ${totalItems} itens no total`}
+            />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {lists.map((list) => (
+                <RecipeShoppingListCard key={list.id} list={list} />
+              ))}
+            </div>
+          </>
         )}
+
+        <Link
+          href="/pessoal/receitas?select=1"
+          className="interactive-lift fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-white shadow-lg shadow-accent/25 transition hover:bg-accent-hover sm:hidden"
+          aria-label="Nova lista de compras"
+          tabIndex={0}
+        >
+          <IconCheck className="h-6 w-6" />
+        </Link>
       </div>
     )
   } catch (error) {

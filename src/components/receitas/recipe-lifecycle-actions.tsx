@@ -8,6 +8,9 @@ type RecipeLifecycleActionsProps = {
   recipe: Recipe
 }
 
+const actionBtn =
+  "inline-flex w-full items-center justify-center rounded-xl border border-border bg-background px-4 py-3 text-sm font-semibold transition hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:py-2.5"
+
 export const RecipeLifecycleActions = ({ recipe }: RecipeLifecycleActionsProps) => {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
@@ -61,23 +64,26 @@ export const RecipeLifecycleActions = ({ recipe }: RecipeLifecycleActionsProps) 
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+    <div className="space-y-3">
+      <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-muted">
+        Gerenciar
+      </p>
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
           onClick={handleDuplicate}
           disabled={isBusy}
-          className="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition hover:bg-accent-soft/40 disabled:opacity-60"
+          className={actionBtn}
         >
-          Duplicar
+          Duplicar receita
         </button>
         <button
           type="button"
           onClick={handleArchiveToggle}
           disabled={isBusy}
-          className="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition hover:bg-accent-soft/40 disabled:opacity-60"
+          className={actionBtn}
         >
-          {isArchived ? "Desarquivar" : "Arquivar"}
+          {isArchived ? "Desarquivar" : "Arquivar receita"}
         </button>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}

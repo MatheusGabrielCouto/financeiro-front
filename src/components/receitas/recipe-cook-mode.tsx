@@ -281,7 +281,7 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col pb-32">
-      <header className="sticky top-0 z-20 -mx-1 border-b border-border/70 bg-background/95 px-1 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <header className="sticky top-0 z-20 -mx-1 border-b border-border/60 bg-background/90 px-1 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/75">
         <div className="flex items-start gap-3">
           <Link
             href={`/pessoal/receitas/${recipe.id}`}
@@ -600,8 +600,8 @@ export const RecipeCookMode = ({ recipe, initialSession }: RecipeCookModeProps) 
         ) : null}
       </div>
 
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-border/70 bg-background/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-        <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row sm:justify-between">
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-border/60 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+        <div className="recipe-safe-bottom mx-auto flex max-w-2xl flex-col gap-2 px-4 pt-3 sm:flex-row sm:justify-between">
           <button
             type="button"
             onClick={handleAbandon}

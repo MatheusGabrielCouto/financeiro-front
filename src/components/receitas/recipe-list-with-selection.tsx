@@ -19,6 +19,12 @@ type RecipeListWithSelectionProps = {
   initialSelectedId?: string
 }
 
+const actionBtn =
+  "inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3 text-sm font-semibold transition hover:bg-accent-soft/40 sm:w-auto sm:py-2.5"
+
+const primaryBtn =
+  "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition hover:bg-accent-hover sm:w-auto sm:py-2.5"
+
 export const RecipeListWithSelection = ({
   recipes,
   categories,
@@ -95,67 +101,52 @@ export const RecipeListWithSelection = ({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="recipe-section-card p-3 sm:p-4">
         {!selectionMode ? (
-          <button
-            type="button"
-            onClick={handleEnterSelectionMode}
-            className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition hover:bg-accent-soft/40"
-          >
-            <IconCheck className="h-4 w-4" />
-            Montar lista
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              type="button"
+              onClick={handleEnterSelectionMode}
+              className={`${actionBtn} interactive-lift`}
+            >
+              <IconCheck className="h-4 w-4 shrink-0" aria-hidden />
+              Montar lista de compras
+            </button>
+            <Link href="/pessoal/receitas/listas" className={`${actionBtn} sm:min-w-[10rem]`}>
+              Ver listas salvas
+            </Link>
+          </div>
         ) : (
-          <p className="text-sm font-semibold text-accent">
-            Selecione as receitas para a lista de compras
+          <p className="px-1 text-sm font-semibold text-accent">
+            Toque nas receitas para selecionar
           </p>
         )}
-
-        <Link
-          href="/pessoal/receitas/listas"
-          className="text-sm font-semibold text-accent hover:underline"
-        >
-          Ver listas salvas
-        </Link>
-      </div>
+      </section>
 
       {recipes.length === 0 ? (
-        <div className="panel-soft rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-          <IconRecipe className="mx-auto h-10 w-10 text-muted" />
+        <div className="recipe-section-card border-dashed px-6 py-16 text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft/40 text-accent">
+            <IconRecipe className="h-7 w-7" />
+          </span>
           <p className="mt-4 font-medium">
-            {hasFilters ? "Nenhuma receita corresponde aos filtros" : "Nenhuma receita encontrada"}
+            {hasFilters ? "Nenhuma receita corresponde aos filtros" : "Seu livro está vazio"}
           </p>
           <p className="mt-2 text-sm text-muted">
             {hasFilters
-              ? "Tente outro termo ou limpe os filtros para ver todas as receitas."
-              : "Comece cadastrando sua primeira receita ou importe um lote inicial."}
+              ? "Tente outro termo ou limpe os filtros."
+              : "Cadastre sua primeira receita ou importe um lote inicial."}
           </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="mx-auto mt-6 flex max-w-sm flex-col gap-2 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
             {hasFilters ? (
-              <Link
-                href="/pessoal/receitas"
-                className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent-soft/40"
-              >
+              <Link href="/pessoal/receitas" className={actionBtn}>
                 Limpar filtros
               </Link>
             ) : null}
-            <Link
-              href="/pessoal/receitas/importar"
-              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent-soft/40"
-            >
+            <Link href="/pessoal/receitas/importar" className={actionBtn}>
               Importar lote
             </Link>
-            <Link
-              href="/pessoal/receitas/nova"
-              className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
-            >
+            <Link href="/pessoal/receitas/nova" className={primaryBtn}>
               Criar receita
-            </Link>
-            <Link
-              href="/pessoal/receitas?select=1"
-              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-accent-soft/40"
-            >
-              Montar lista
             </Link>
           </div>
         </div>
@@ -212,7 +203,7 @@ export const RecipeListWithSelection = ({
         onClose={() => setDialogOpen(false)}
       />
 
-      {selectionMode ? <div className="h-20" aria-hidden /> : null}
+      {selectionMode ? <div className="h-24 sm:h-20" aria-hidden /> : null}
     </>
   )
 }

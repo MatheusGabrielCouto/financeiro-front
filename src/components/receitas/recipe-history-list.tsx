@@ -8,7 +8,7 @@ type RecipeHistoryListProps = {
 export const RecipeHistoryList = ({ history }: RecipeHistoryListProps) => {
   if (history.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
+      <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center">
         <p className="text-sm text-muted">Você ainda não concluiu esta receita no modo preparo</p>
       </div>
     )
@@ -19,12 +19,14 @@ export const RecipeHistoryList = ({ history }: RecipeHistoryListProps) => {
       {history.map((item, index) => (
         <li
           key={item.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/50 px-4 py-3 text-sm"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-background/40 px-4 py-3.5"
         >
-          <span className="font-semibold">Preparo #{history.length - index}</span>
-          <span className="text-muted">{formatDate(item.completedAt)}</span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Preparo #{history.length - index}</p>
+            <p className="mt-0.5 text-xs text-muted">{formatDate(item.completedAt)}</p>
+          </div>
           {item.durationMinutes ? (
-            <span className="rounded-full bg-accent-soft/60 px-2.5 py-0.5 text-xs font-medium text-accent">
+            <span className="shrink-0 rounded-full bg-accent-soft/60 px-3 py-1 text-xs font-semibold text-accent">
               {item.durationMinutes} min
             </span>
           ) : null}

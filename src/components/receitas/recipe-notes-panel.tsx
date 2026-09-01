@@ -86,11 +86,14 @@ export const RecipeNotesPanel = ({ recipeId, notes }: RecipeNotesPanelProps) => 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-[family-name:var(--font-display)] text-base font-semibold">
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-muted">
+          Observações
+        </p>
+        <h2 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight">
           Anotações
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Observações, ajustes e lembretes sobre a receita
+          Ajustes, lembretes e variações que funcionaram
         </p>
       </div>
 
@@ -114,13 +117,13 @@ export const RecipeNotesPanel = ({ recipeId, notes }: RecipeNotesPanelProps) => 
       {error ? <p className="text-sm text-danger">{error}</p> : null}
 
       {notes.length === 0 ? (
-        <div className="panel-soft rounded-xl px-4 py-8 text-center">
+        <div className="recipe-section-card border-dashed px-4 py-8 text-center">
           <p className="text-sm text-muted">Nenhuma anotação ainda</p>
         </div>
       ) : (
         <ul className="space-y-2">
           {notes.map((note) => (
-            <li key={note.id} className="panel-soft rounded-xl px-4 py-3">
+            <li key={note.id} className="recipe-section-card px-4 py-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted">{formatDate(note.createdAt)}</p>

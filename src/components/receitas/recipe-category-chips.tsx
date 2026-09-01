@@ -16,6 +16,9 @@ type RecipeCategoryChipsProps = {
   archivedCount: number
 }
 
+const chipBase =
+  "interactive-lift shrink-0 rounded-full border px-3.5 py-2 text-sm font-semibold transition"
+
 export const RecipeCategoryChips = ({
   categories,
   activeCategoryId,
@@ -74,52 +77,51 @@ export const RecipeCategoryChips = ({
   const allActive = !activeCategoryId && !favoritesOnly && !uncategorized && !archivedOnly
 
   return (
-    <div
-      className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      role="tablist"
-      aria-label="Filtrar receitas"
-    >
+    <div className="recipe-chip-scroll" role="tablist" aria-label="Filtrar receitas">
       <Link
         href={buildHref()}
         role="tab"
         aria-selected={allActive}
-        className={`interactive-lift shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+        className={`${chipBase} ${
           allActive
-            ? "border-accent bg-accent text-white"
-            : "border-border bg-background text-foreground hover:bg-accent-soft/40"
+            ? "border-accent bg-accent text-white shadow-sm shadow-accent/20"
+            : "border-border/80 bg-background text-foreground hover:bg-accent-soft/40"
         }`}
       >
         Todas
-        <span className="ml-1.5 opacity-80">({totalCount})</span>
+        <span className="ml-1 opacity-75">({totalCount})</span>
       </Link>
 
       <Link
         href={buildHref({ favorites: true })}
         role="tab"
         aria-selected={favoritesOnly}
-        className={`interactive-lift shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+        className={`${chipBase} ${
           favoritesOnly
-            ? "border-amber-400 bg-amber-500 text-white"
-            : "border-border bg-background text-foreground hover:bg-accent-soft/40"
+            ? "border-amber-400 bg-amber-500 text-white shadow-sm shadow-amber-500/20"
+            : "border-border/80 bg-background text-foreground hover:bg-accent-soft/40"
         }`}
       >
         <span aria-hidden>★</span> Favoritas
-        <span className="ml-1.5 opacity-80">({favoriteCount})</span>
+        <span className="ml-1 opacity-75">({favoriteCount})</span>
       </Link>
 
-      <Link
-        href={buildHref({ archived: true })}
-        role="tab"
-        aria-selected={archivedOnly}
-        className={`interactive-lift shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-          archivedOnly
-            ? "border-slate-500 bg-slate-700 text-white"
-            : "border-border bg-background text-foreground hover:bg-accent-soft/40"
-        }`}
-      >
-        Arquivadas
-        <span className="ml-1.5 opacity-80">({archivedCount})</span>
-      </Link>
+      {archivedCount > 0 ? (
+        <Link
+          href={buildHref({ archived: true })}
+          role="tab"
+          aria-selected={archivedOnly}
+          className={`${chipBase} ${
+            archivedOnly
+              ? "border-slate-500 bg-slate-600 text-white"
+              : "border-border/80 bg-background text-foreground hover:bg-accent-soft/40"
+          }`}
+        >
+          Arquivadas
+          <span className="ml-1 opacity-75">({archivedCount})</span>
+        </Link>
+      ) : null}
+
       {sorted.map((category) => {
         const visual = getRecipeCategoryVisual(category.color)
         const isActive = activeCategoryId === category.id && !favoritesOnly && !archivedOnly
@@ -130,19 +132,17 @@ export const RecipeCategoryChips = ({
             href={buildHref({ categoryId: category.id })}
             role="tab"
             aria-selected={isActive}
-            className={`interactive-lift shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
-              isActive ? visual.chipActive : visual.chip
-            }`}
+            className={`${chipBase} ${isActive ? visual.chipActive : visual.chip}`}
           >
             <span aria-hidden>{category.emoji}</span> {category.name}
-            <span className="ml-1.5 opacity-80">({category.recipeCount})</span>
+            <span className="ml-1 opacity-75">({category.recipeCount})</span>
           </Link>
         )
       })}
 
       {searchQuery ? (
-        <span className="flex shrink-0 items-center rounded-full border border-dashed border-border px-4 py-2 text-xs text-muted">
-          Buscando: “{searchQuery}”
+        <span className="flex shrink-0 items-center rounded-full border border-dashed border-border bg-background px-3.5 py-2 text-xs text-muted">
+          “{searchQuery}”
         </span>
       ) : null}
     </div>

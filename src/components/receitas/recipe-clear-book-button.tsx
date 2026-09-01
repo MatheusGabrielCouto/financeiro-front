@@ -9,6 +9,9 @@ type RecipeClearBookButtonProps = {
   className?: string
 }
 
+const defaultClassName =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200/70 bg-rose-500/10 px-3 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-500/15 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:text-rose-300"
+
 export const RecipeClearBookButton = ({
   recipeCount,
   className,
@@ -60,21 +63,23 @@ export const RecipeClearBookButton = ({
   }
 
   return (
-    <span className="inline-flex flex-col items-start gap-1">
+    <>
       <button
         type="button"
         onClick={handleClear}
         disabled={recipeCount === 0 || isClearing}
         aria-label="Limpar livro de receitas"
-        className={
-          className ??
-          "inline-flex items-center gap-1.5 font-semibold text-rose-200 underline-offset-4 hover:underline disabled:opacity-50"
-        }
+        title={error ?? undefined}
+        className={className ?? defaultClassName}
       >
-        <IconTrash className="h-4 w-4" />
+        <IconTrash className="h-4 w-4 shrink-0" aria-hidden />
         {isClearing ? "Limpando…" : "Limpar livro"}
       </button>
-      {error ? <span className="text-xs text-rose-300">{error}</span> : null}
-    </span>
+      {error ? (
+        <p className="col-span-2 text-xs text-rose-600 dark:text-rose-400" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
   )
 }

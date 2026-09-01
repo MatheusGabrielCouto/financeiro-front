@@ -7,7 +7,7 @@ type RecipeStepsPanelProps = {
 export const RecipeStepsPanel = ({ steps }: RecipeStepsPanelProps) => {
   if (steps.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
+      <div className="recipe-section-card border-dashed px-4 py-10 text-center">
         <p className="text-sm text-muted">Nenhum passo cadastrado</p>
       </div>
     )
@@ -16,8 +16,12 @@ export const RecipeStepsPanel = ({ steps }: RecipeStepsPanelProps) => {
   return (
     <section className="space-y-4" aria-labelledby="preparo-heading">
       <div>
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-muted">
+          Passo a passo
+        </p>
         <h2
-          className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight"
+          id="preparo-heading"
+          className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight"
         >
           Modo de preparo
         </h2>
@@ -26,25 +30,30 @@ export const RecipeStepsPanel = ({ steps }: RecipeStepsPanelProps) => {
         </p>
       </div>
 
-      <ol className="space-y-3">
+      <ol className="relative space-y-0">
         {steps.map((step, index) => (
-          <li
-            key={step.id}
-            className="flex gap-4 rounded-2xl border border-border/70 bg-surface p-4"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
+          <li key={step.id} className="relative flex gap-4 pb-6 last:pb-0">
+            {index < steps.length - 1 ? (
+              <span
+                className="absolute left-[1.125rem] top-10 h-[calc(100%-1.5rem)] w-px bg-border"
+                aria-hidden
+              />
+            ) : null}
+
+            <span className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white shadow-sm shadow-accent/25">
               {index + 1}
             </span>
-            <div className="min-w-0 flex-1">
+
+            <div className="recipe-section-card min-w-0 flex-1 p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold">Passo {index + 1}</p>
                 {step.timerMinutes ? (
-                  <span className="rounded-full bg-accent-soft/70 px-2.5 py-0.5 text-xs font-medium text-accent">
-                    {step.timerMinutes} min
+                  <span className="recipe-meta-pill py-0.5 text-xs text-accent">
+                    ⏱ {step.timerMinutes} min
                   </span>
                 ) : null}
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
+              <p className="mt-2.5 whitespace-pre-wrap text-[0.9375rem] leading-relaxed sm:text-base">
                 {step.instruction}
               </p>
             </div>

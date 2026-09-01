@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
+import { IconSearch } from "@/components/icons"
 
 type RecipeSearchProps = {
   initialValue: string
@@ -40,22 +41,24 @@ export const RecipeSearch = ({ initialValue }: RecipeSearchProps) => {
 
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden>
-        🔍
-      </span>
+      <IconSearch
+        className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+        aria-hidden
+      />
       <input
         value={value}
         onChange={(event) => handleChange(event.target.value)}
-        placeholder="Buscar por nome, descrição ou ingrediente..."
+        placeholder="Buscar receita, ingrediente..."
         type="search"
-        className="w-full rounded-2xl border border-border bg-background py-3 pl-10 pr-10 text-sm outline-none ring-accent transition focus:ring-2"
+        enterKeyHint="search"
+        className="w-full rounded-2xl border border-border/80 bg-background py-3.5 pl-11 pr-11 text-sm outline-none ring-accent transition placeholder:text-muted/80 focus:border-accent/40 focus:ring-2"
         aria-label="Buscar receita"
       />
       {value ? (
         <button
           type="button"
           onClick={handleClear}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-1.5 py-0.5 text-xs font-medium text-muted transition hover:bg-accent-soft/60 hover:text-foreground"
+          className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-xl text-muted transition hover:bg-accent-soft/50 hover:text-foreground"
           aria-label="Limpar busca"
         >
           ✕
