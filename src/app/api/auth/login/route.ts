@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import {
   clearAuthCookies,
   setAuthCookies,
+  setOnboardingDoneCookie,
 } from "@/lib/auth-cookies"
 import { publicApiFetch, ApiError } from "@/lib/api-server"
 import type { SessionResponse, TwoFactorChallengeResponse } from "@/lib/types"
@@ -37,6 +38,8 @@ export const POST = async (request: Request) => {
       refreshToken: data.refresh_token,
       user: data.user,
     })
+    // Returning users skip the onboarding redirect hop that can leave the hub blank
+    setOnboardingDoneCookie(response)
 
     return response
   } catch (error) {

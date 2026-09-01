@@ -24,7 +24,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
   const isTwoFactorStep = !isRegister && Boolean(challengeToken)
 
   const handleFinishLogin = () => {
-    router.replace("/")
+    router.replace("/financeiro")
     router.refresh()
   }
 

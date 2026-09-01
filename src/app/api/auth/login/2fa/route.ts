@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { setAuthCookies } from "@/lib/auth-cookies"
+import { setAuthCookies, setOnboardingDoneCookie } from "@/lib/auth-cookies"
 import { publicApiFetch, ApiError } from "@/lib/api-server"
 import type { SessionResponse } from "@/lib/types"
 
@@ -20,6 +20,7 @@ export const POST = async (request: Request) => {
       refreshToken: data.refresh_token,
       user: data.user,
     })
+    setOnboardingDoneCookie(response)
 
     return response
   } catch (error) {

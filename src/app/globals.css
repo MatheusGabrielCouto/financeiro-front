@@ -202,15 +202,17 @@ html {
 }
 
 .dashboard-enter {
-  animation: dashboard-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Avoid `both`/`backwards`: if the animation never starts (client nav after login),
+     fill-mode would leave sections stuck at opacity: 0 and the home looks empty. */
+  animation: dashboard-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fechamento-pane {
-  animation: fechamento-pane 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fechamento-pane 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .auth-enter {
-  animation: auth-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: auth-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .auth-orb {
@@ -223,7 +225,7 @@ html {
 }
 
 .onboarding-step {
-  animation: onboarding-step 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: onboarding-step 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Thin, low-contrast scrollbar for sidebars / dense panels */
