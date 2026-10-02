@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation"
 import { FormEvent, useMemo, useState } from "react"
 import { CurrencyInput } from "@/components/currency-input"
+import { DebtAttachmentInput } from "@/components/debt-attachment-input"
+import { uploadDebtAttachment } from "@/lib/debt-attachment"
 import { formatCurrency } from "@/lib/format"
 import type {
   InstallmentStatus,
@@ -39,8 +41,10 @@ export const CreateDebtForm = () => {
       date: new Date().toISOString().slice(0, 10),
     },
   ])
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [loadingLabel, setLoadingLabel] = useState("Salvando...")
 
   const needsDayOfMonth = recurrence === "MONTHLY" || recurrence === "YEARLY"
   const needsDayOfWeek = recurrence === "WEEKLY"
@@ -90,6 +94,7 @@ export const CreateDebtForm = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
+    setLoadingLabel("Salvando...")
 
     try {
       const interest = Number(interestRate) || 0
@@ -155,6 +160,22 @@ export const CreateDebtForm = () => {
             : "Não foi possível criar a dívida"
         )
         return
+      }
+
+      const created = (await response.json().catch(() => null)) as
+        | { id?: string }
+        | null
+      const debtId = created?.id
+
+      if (attachmentFile && debtId) {
+        setLoadingLabel("Enviando PDF...")
+        try {
+          await uploadDebtAttachment(debtId, attachmentFile)
+        } catch {
+          router.replace(`/financeiro/dividas/${debtId}?anexo=erro`)
+          router.refresh()
+          return
+        }
       }
 
       router.replace("/financeiro/dividas")
@@ -443,6 +464,13 @@ export const CreateDebtForm = () => {
         </div>
       )}
 
+      <DebtAttachmentInput
+        file={attachmentFile}
+        onFileChange={setAttachmentFile}
+        hint="Opcional. Apenas PDF, até 10 MB. Boletos de cada parcela podem ser anexados depois, no detalhe da dívida."
+        disabled={isLoading}
+      />
+
       {error ? (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-danger dark:bg-red-950/40" role="alert">
           {error}
@@ -456,7 +484,7 @@ export const CreateDebtForm = () => {
           className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
           aria-label="Salvar dívida"
         >
-          {isLoading ? "Salvando..." : "Salvar dívida"}
+          {isLoading ? loadingLabel : "Salvar dívida"}
         </button>
         <button
           type="button"

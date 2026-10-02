@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
+import { DebtAttachmentsPanel } from "@/components/debt-attachments-panel"
 import { DeleteDebtButton } from "@/components/delete-debt-button"
 import { EditDebtForm } from "@/components/edit-debt-form"
 import { ManageDebtInstallments } from "@/components/manage-debt-installments"
@@ -10,10 +11,13 @@ import { getCategories, getDebt } from "@/lib/finance-api"
 
 type DebtDetailPageProps = {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ anexo?: string }>
 }
 
-const DebtDetailPage = async ({ params }: DebtDetailPageProps) => {
+const DebtDetailPage = async ({ params, searchParams }: DebtDetailPageProps) => {
   const { id } = await params
+  const { anexo } = await searchParams
+  const showUploadErrorNotice = anexo === "erro"
 
   try {
     const [debt, categories] = await Promise.all([
@@ -160,9 +164,16 @@ const DebtDetailPage = async ({ params }: DebtDetailPageProps) => {
           </div>
         </section>
 
+        <DebtAttachmentsPanel
+          debtId={debt.id}
+          attachments={debt.attachments ?? []}
+          showUploadErrorNotice={showUploadErrorNotice}
+        />
+
         <ManageDebtInstallments
           debtId={debt.id}
           installments={debt.installments}
+          attachments={debt.attachments ?? []}
           interestRate={debt.interestRate}
           interestRateType={debt.interestRateType}
         />

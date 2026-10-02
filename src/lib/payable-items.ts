@@ -1,6 +1,7 @@
 import type {
   MonthDetails,
   MonthInstallment,
+  ResolvedDebtAttachment,
 } from "@/lib/types"
 
 export type PayableKind = "installment" | "recurring" | "planned" | "investment"
@@ -14,6 +15,8 @@ export type PayableItem = {
   status: "PAY" | "SCHEDULE"
   kind: PayableKind
   installmentId?: string
+  debtId?: string
+  attachment?: ResolvedDebtAttachment | null
   recurringId?: string
   plannedId?: string
   investmentContributionId?: string
@@ -58,6 +61,8 @@ export const buildPayableItems = ({
       status: item.status,
       kind: "installment",
       installmentId: item.id,
+      debtId: item.debtId,
+      attachment: item.attachment ?? null,
       isOverdue: item.status === "SCHEDULE" && dueDate < todayStart,
       interestRate: item.debt.interestRate,
       interestRateType: item.debt.interestRateType,

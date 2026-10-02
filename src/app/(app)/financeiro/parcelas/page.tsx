@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
+import { DebtAttachmentLink } from "@/components/debt-attachment-link"
 import { MonthYearFilter } from "@/components/month-year-filter"
 import { OverdueInterestHint } from "@/components/overdue-interest-hint"
 import { PayInstallmentButton } from "@/components/pay-installment-button"
@@ -529,6 +530,15 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                               <StatusBadge status={item.status} />
                             </div>
                           </div>
+
+                          {item.kind === "installment" && item.attachment ? (
+                            <DebtAttachmentLink
+                              debtId={item.attachment.debtId}
+                              attachmentId={item.attachment.id}
+                              scope={item.attachment.scope}
+                              className="min-h-10"
+                            />
+                          ) : null}
 
                           {item.status === "SCHEDULE" &&
                           item.kind === "installment" &&

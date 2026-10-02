@@ -1,19 +1,32 @@
 "use client"
 
-import { FormEvent, useId, useState } from "react"
+import { ChangeEvent, FormEvent, useId, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { CurrencyInput } from "@/components/currency-input"
+import { DebtAttachmentLink } from "@/components/debt-attachment-link"
+import { IconPaperclip, IconTrash } from "@/components/icons"
 import { OverdueInterestHint } from "@/components/overdue-interest-hint"
 import { StatusBadge } from "@/components/status-badge"
+import {
+  DEBT_ATTACHMENT_ACCEPT,
+  deleteDebtAttachment,
+  uploadDebtAttachment,
+} from "@/lib/debt-attachment"
 import { formatCurrency, formatDate } from "@/lib/format"
-import type { Installment, InterestRateType } from "@/lib/types"
+import type { DebtAttachment, Installment, InterestRateType } from "@/lib/types"
 
 type ManageDebtInstallmentsProps = {
   debtId: string
   installments: Installment[]
+  attachments?: DebtAttachment[]
   interestRate: number
   interestRateType?: InterestRateType
+}
+
+type BoletoRemoveTarget = {
+  attachment: DebtAttachment
+  order: number
 }
 
 const toDateInputValue = (value: string) => {
@@ -41,14 +54,29 @@ const parseProxyError = async (response: Response, fallback: string) => {
 export const ManageDebtInstallments = ({
   debtId,
   installments,
+  attachments = [],
   interestRate,
   interestRateType,
 }: ManageDebtInstallmentsProps) => {
   const router = useRouter()
   const addValueId = useId()
   const addDateId = useId()
+  const boletoInputRef = useRef<HTMLInputElement>(null)
+  const boletoTargetRef = useRef<string | null>(null)
 
   const sorted = [...installments].sort((a, b) => a.order - b.order)
+  const boletoByInstallment = new Map(
+    attachments
+      .filter((item) => item.installmentId !== null)
+      .map((item) => [item.installmentId as string, item])
+  )
+  const hasCarne = attachments.some((item) => item.installmentId === null)
+
+  const [uploadingBoletoId, setUploadingBoletoId] = useState<string | null>(null)
+  const [boletoRemoveTarget, setBoletoRemoveTarget] =
+    useState<BoletoRemoveTarget | null>(null)
+  const [isBoletoRemoving, setIsBoletoRemoving] = useState(false)
+  const [boletoError, setBoletoError] = useState<string | null>(null)
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState(0)
@@ -150,6 +178,55 @@ export const ManageDebtInstallments = ({
     }
   }
 
+  const handlePickBoleto = (installmentId: string) => {
+    boletoTargetRef.current = installmentId
+    boletoInputRef.current?.click()
+  }
+
+  const handleBoletoFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    const installmentId = boletoTargetRef.current
+    event.target.value = ""
+    boletoTargetRef.current = null
+    if (!file || !installmentId) return
+
+    setUploadingBoletoId(installmentId)
+    setBoletoError(null)
+    try {
+      await uploadDebtAttachment(debtId, file, installmentId)
+      router.refresh()
+    } catch (uploadError) {
+      setBoletoError(
+        uploadError instanceof Error ? uploadError.message : "Erro ao enviar o boleto"
+      )
+    } finally {
+      setUploadingBoletoId(null)
+    }
+  }
+
+  const handleConfirmRemoveBoleto = async () => {
+    if (!boletoRemoveTarget) return
+
+    setIsBoletoRemoving(true)
+    setBoletoError(null)
+    try {
+      await deleteDebtAttachment(debtId, boletoRemoveTarget.attachment.id)
+      setBoletoRemoveTarget(null)
+      router.refresh()
+    } catch (removeError) {
+      setBoletoError(
+        removeError instanceof Error ? removeError.message : "Erro ao remover o boleto"
+      )
+    } finally {
+      setIsBoletoRemoving(false)
+    }
+  }
+
+  const handleCancelRemoveBoleto = () => {
+    if (isBoletoRemoving) return
+    setBoletoRemoveTarget(null)
+  }
+
   const handleAddInstallment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -198,9 +275,26 @@ export const ManageDebtInstallments = ({
       <div className="border-b border-border px-5 py-4">
         <h2 className="text-base font-semibold">Parcelas</h2>
         <p className="text-sm text-muted">
-          Edite valor e vencimento das parcelas em aberto, ou adicione novas.
+          Edite valor e vencimento das parcelas em aberto, anexe o boleto de
+          cada uma ou adicione novas.
         </p>
       </div>
+
+      <input
+        ref={boletoInputRef}
+        type="file"
+        accept={DEBT_ATTACHMENT_ACCEPT}
+        onChange={handleBoletoFileChange}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+
+      {boletoError ? (
+        <p className="px-5 pt-3 text-sm text-danger" role="alert">
+          {boletoError}
+        </p>
+      ) : null}
 
       <div className="overflow-x-auto p-2 md:p-3">
         {sorted.length === 0 ? (
@@ -218,6 +312,7 @@ export const ManageDebtInstallments = ({
                 <th className="px-3 py-2.5 font-medium">Vencimento</th>
                 <th className="px-3 py-2.5 font-medium">Valor</th>
                 <th className="px-3 py-2.5 font-medium">Situação</th>
+                <th className="px-3 py-2.5 font-medium">Boleto</th>
                 <th className="px-3 py-2.5 font-medium">Ações</th>
               </tr>
             </thead>
@@ -225,6 +320,8 @@ export const ManageDebtInstallments = ({
               {sorted.map((installment) => {
                 const isPaid = installment.status === "PAY"
                 const isEditing = editingId === installment.id
+                const boleto = boletoByInstallment.get(installment.id)
+                const isUploadingBoleto = uploadingBoletoId === installment.id
 
                 return (
                   <tr
@@ -272,6 +369,47 @@ export const ManageDebtInstallments = ({
                     </td>
                     <td className="px-3 py-3">
                       <StatusBadge status={installment.status} />
+                    </td>
+                    <td className="px-3 py-3">
+                      {boleto ? (
+                        <div className="flex items-center gap-1">
+                          <DebtAttachmentLink
+                            debtId={debtId}
+                            attachmentId={boleto.id}
+                            scope="installment"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBoletoRemoveTarget({
+                                attachment: boleto,
+                                order: installment.order,
+                              })
+                            }
+                            disabled={Boolean(uploadingBoletoId)}
+                            className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition hover:bg-red-50 hover:text-danger disabled:opacity-50 dark:hover:bg-red-950/40"
+                            aria-label={`Remover boleto da parcela ${installment.order}`}
+                          >
+                            <IconTrash className="size-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-start gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handlePickBoleto(installment.id)}
+                            disabled={Boolean(uploadingBoletoId)}
+                            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-border px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-accent hover:text-accent disabled:opacity-50"
+                            aria-label={`Anexar boleto em PDF à parcela ${installment.order}`}
+                          >
+                            <IconPaperclip className="size-4" />
+                            {isUploadingBoleto ? "Enviando..." : "Anexar"}
+                          </button>
+                          {hasCarne ? (
+                            <span className="text-[11px] text-muted">Usa o carnê</span>
+                          ) : null}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       {isPaid ? (
@@ -417,6 +555,21 @@ export const ManageDebtInstallments = ({
           setDeleteTarget(null)
           setDeleteError(null)
         }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(boletoRemoveTarget)}
+        title="Remover boleto?"
+        description={
+          boletoRemoveTarget
+            ? `O boleto da parcela #${boletoRemoveTarget.order} será apagado.${hasCarne ? " A parcela volta a usar o carnê da dívida." : ""}`
+            : ""
+        }
+        confirmLabel="Remover"
+        loadingLabel="Removendo..."
+        isLoading={isBoletoRemoving}
+        onConfirm={handleConfirmRemoveBoleto}
+        onCancel={handleCancelRemoveBoleto}
       />
 
       {deleteError ? (

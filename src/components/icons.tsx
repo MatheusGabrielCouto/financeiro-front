@@ -263,6 +263,27 @@ export const IconTrash = ({ className }: IconProps) => (
   </svg>
 )
 
+export const IconFilePdf = ({ className }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm-1 1.5L18.5 9H13V3.5ZM7.5 13h1.6a1.6 1.6 0 0 1 0 3.2h-.6V18h-1v-5Zm1 2.2h.6a.6.6 0 0 0 0-1.2h-.6v1.2Zm3-2.2h1.3a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-1.3v-5Zm1 4h.3a1 1 0 0 0 1-1v-1a1 1 0 0 0-1-1h-.3v3Zm3-4h2.6v1h-1.6v1h1.4v1h-1.4v2h-1v-5Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
+export const IconPaperclip = ({ className }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="m16.5 6.5-7.8 7.8a1.5 1.5 0 0 0 2.1 2.1l7.4-7.4a3.5 3.5 0 0 0-5-5L5.8 11.4a5.5 5.5 0 0 0 7.8 7.8l6.4-6.4"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export const IconWarning = ({ className }: IconProps) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path

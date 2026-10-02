@@ -170,6 +170,53 @@ export const apiFetch = async <T>(
   }
 }
 
+type ApiFetchRawOptions = {
+  method?: string
+  body?: BodyInit
+  timeoutMs?: number
+}
+
+const RAW_REQUEST_TIMEOUT_MS = 60000
+
+export const apiFetchRaw = async (
+  path: string,
+  options: ApiFetchRawOptions = {}
+): Promise<Response> => {
+  const { method = "GET", body, timeoutMs = RAW_REQUEST_TIMEOUT_MS } = options
+  const url = `${getApiUrl()}${path.startsWith("/") ? path : `/${path}`}`
+
+  const doFetch = async (accessToken: string | null) => {
+    try {
+      return await fetch(url, {
+        method,
+        body,
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (error) {
+      if (isTimeoutError(error)) {
+        throw new ApiError(`Tempo esgotado ao conectar em ${getApiUrl()}.`, 504)
+      }
+      throw new ApiError(
+        `Não foi possível conectar em ${getApiUrl()}. Verifique a API_URL.`,
+        503
+      )
+    }
+  }
+
+  const response = await doFetch(await getAccessToken())
+  if (response.status !== 401) return response
+
+  const refreshed = await refreshAccessToken()
+  if (!refreshed) {
+    throw new ApiError("Sessão expirada", 401)
+  }
+  return doFetch(refreshed)
+}
+
+export const readApiErrorMessage = parseErrorMessage
+
 export const publicApiFetch = async <T>(
   path: string,
   options: Omit<ApiFetchOptions, "auth"> = {}

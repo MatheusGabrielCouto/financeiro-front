@@ -104,10 +104,10 @@ export const getDebts = () => apiFetch<Debt[]>("/debt")
 export const getDebt = (id: string) => apiFetch<Debt | null>(`/debt/${id}`)
 
 export const createDebt = (body: CreateDebtManualBody) =>
-  apiFetch<void>("/debt", { method: "POST", body })
+  apiFetch<{ id: string }>("/debt", { method: "POST", body })
 
 export const createDebtRecurrence = (body: CreateDebtRecurrenceBody) =>
-  apiFetch<void>("/debt/recurrence", { method: "POST", body })
+  apiFetch<{ id: string }>("/debt/recurrence", { method: "POST", body })
 
 export const deleteDebt = (id: string) =>
   apiFetch<void>(`/debt/${id}`, { method: "DELETE" })

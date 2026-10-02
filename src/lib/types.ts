@@ -47,6 +47,24 @@ export type UpdateInstallmentBody = {
 
 export type InterestRateType = "MONTHLY" | "DAILY"
 
+export type DebtAttachment = {
+  id: string
+  debtId: string
+  installmentId: string | null
+  originalName: string
+  sizeBytes: number
+  createdAt: string
+}
+
+export type DebtAttachmentScope = "installment" | "debt"
+
+export type ResolvedDebtAttachment = {
+  id: string
+  debtId: string
+  originalName: string
+  scope: DebtAttachmentScope
+}
+
 export type Debt = {
   id: string
   title: string
@@ -58,11 +76,13 @@ export type Debt = {
   categoryId: string | null
   category?: Category | null
   installments: Installment[]
+  attachments?: DebtAttachment[]
   createdAt?: string
 }
 
 export type MonthInstallment = Installment & {
   totalInstallments: number
+  attachment?: ResolvedDebtAttachment | null
   debt: {
     title: string
     description: string
