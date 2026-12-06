@@ -1,22 +1,18 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { FormEvent, useMemo, useState } from "react"
+import { FormEvent, useState } from "react"
 import { CurrencyInput } from "@/components/currency-input"
 import { DebtAttachmentInput } from "@/components/debt-attachment-input"
+import {
+  createManualInstallment,
+  ManualInstallmentsEditor,
+  todayKey,
+  type ManualInstallment,
+} from "@/components/manual-installments-editor"
 import { uploadDebtAttachment } from "@/lib/debt-attachment"
-import { formatCurrency, toMonthInputValue } from "@/lib/format"
-import type {
-  InstallmentStatus,
-  InterestRateType,
-  RecurrenceType,
-} from "@/lib/types"
-
-type ManualInstallment = {
-  value: number
-  status: InstallmentStatus
-  date: string
-}
+import { toMonthInputValue } from "@/lib/format"
+import type { InterestRateType, RecurrenceType } from "@/lib/types"
 
 type Mode = "manual" | "recurrence"
 
@@ -55,13 +51,9 @@ export const CreateDebtForm = ({ defaultStartMonth }: CreateDebtFormProps) => {
       ? defaultStartMonth
       : ""
   )
-  const [manualInstallments, setManualInstallments] = useState<ManualInstallment[]>([
-    {
-      value: 0,
-      status: "SCHEDULE",
-      date: new Date().toISOString().slice(0, 10),
-    },
-  ])
+  const [manualInstallments, setManualInstallments] = useState<ManualInstallment[]>(
+    () => [createManualInstallment({ date: todayKey() })]
+  )
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -81,47 +73,6 @@ export const CreateDebtForm = ({ defaultStartMonth }: CreateDebtFormProps) => {
     startMonth > currentMonthValue
       ? "Cobrança começa no mês escolhido."
       : "Começa na próxima data a partir de hoje."
-
-  const totalManual = useMemo(
-    () => manualInstallments.reduce((sum, item) => sum + (item.value || 0), 0),
-    [manualInstallments]
-  )
-
-  const addOneMonth = (dateStr: string) => {
-    const [year, month, day] = dateStr.split("-").map(Number)
-    if (!year || !month || !day) {
-      return new Date().toISOString().slice(0, 10)
-    }
-
-    const nextMonthIndex = month // 1-based month -> next month as 0-based Date month
-    const lastDayOfNextMonth = new Date(year, nextMonthIndex + 1, 0).getDate()
-    const safeDay = Math.min(day, lastDayOfNextMonth)
-    const next = new Date(year, nextMonthIndex, safeDay)
-    const yyyy = next.getFullYear()
-    const mm = String(next.getMonth() + 1).padStart(2, "0")
-    const dd = String(next.getDate()).padStart(2, "0")
-    return `${yyyy}-${mm}-${dd}`
-  }
-
-  const handleAddInstallment = () => {
-    setManualInstallments((prev) => {
-      const last = prev[prev.length - 1]
-      return [
-        ...prev,
-        {
-          value: last?.value ?? 0,
-          status: "SCHEDULE",
-          date: last
-            ? addOneMonth(last.date)
-            : new Date().toISOString().slice(0, 10),
-        },
-      ]
-    })
-  }
-
-  const handleRemoveInstallment = (index: number) => {
-    setManualInstallments((prev) => prev.filter((_, i) => i !== index))
-  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -162,8 +113,16 @@ export const CreateDebtForm = ({ defaultStartMonth }: CreateDebtFormProps) => {
           return
         }
 
-        if (manualInstallments.some((item) => item.value <= 0)) {
-          setError("Todas as parcelas precisam ter valor maior que zero")
+        const invalidIndex = manualInstallments.findIndex(
+          (item) => item.value <= 0 || !item.date
+        )
+        if (invalidIndex !== -1) {
+          const invalid = manualInstallments[invalidIndex]
+          setError(
+            invalid.value <= 0
+              ? `A parcela ${invalidIndex + 1} precisa ter valor maior que zero`
+              : `Informe a data da parcela ${invalidIndex + 1}`
+          )
           return
         }
 
@@ -179,7 +138,8 @@ export const CreateDebtForm = ({ defaultStartMonth }: CreateDebtFormProps) => {
             installments: manualInstallments.map((item) => ({
               value: item.value,
               status: item.status,
-              date: new Date(item.date).toISOString(),
+              // Meio-dia UTC: evita que o fuso local mostre o dia anterior.
+              date: `${item.date}T12:00:00.000Z`,
             })),
           }),
         })
@@ -430,101 +390,11 @@ export const CreateDebtForm = ({ defaultStartMonth }: CreateDebtFormProps) => {
           ) : null}
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium">
-              Parcelas manuais · total {formatCurrency(totalManual)}
-            </p>
-            <button
-              type="button"
-              onClick={handleAddInstallment}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-background"
-              aria-label="Adicionar parcela"
-            >
-              Adicionar parcela
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {manualInstallments.map((item, index) => (
-              <div
-                key={`installment-${index}`}
-                className="grid gap-3 rounded-2xl border border-border bg-background p-3 md:grid-cols-[1fr_1fr_auto_auto]"
-              >
-                <label className="block space-y-1">
-                  <span className="text-xs text-muted">Valor</span>
-                  <CurrencyInput
-                    required
-                    value={item.value}
-                    onValueChange={(nextValue) =>
-                      setManualInstallments((prev) =>
-                        prev.map((row, i) =>
-                          i === index ? { ...row, value: nextValue } : row
-                        )
-                      )
-                    }
-                    ariaLabel={`Valor da parcela ${index + 1}`}
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-xs text-muted">Data</span>
-                  <input
-                    required
-                    type="date"
-                    value={item.date}
-                    onChange={(event) =>
-                      setManualInstallments((prev) =>
-                        prev.map((row, i) =>
-                          i === index ? { ...row, date: event.target.value } : row
-                        )
-                      )
-                    }
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
-                    aria-label={`Data da parcela ${index + 1}`}
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-xs text-muted">Status</span>
-                  <select
-                    value={item.status}
-                    onChange={(event) =>
-                      setManualInstallments((prev) =>
-                        prev.map((row, i) =>
-                          i === index
-                            ? {
-                                ...row,
-                                status: event.target.value as InstallmentStatus,
-                              }
-                            : row
-                        )
-                      )
-                    }
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
-                    aria-label={`Status da parcela ${index + 1}`}
-                  >
-                    <option value="SCHEDULE">Agendada</option>
-                    <option value="PAY">Paga</option>
-                  </select>
-                </label>
-
-                <div className="flex items-end">
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveInstallment(index)}
-                    disabled={manualInstallments.length === 1}
-                    className="rounded-lg border border-border px-3 py-2 text-xs text-danger disabled:opacity-40"
-                    aria-label={`Remover parcela ${index + 1}`}
-                  >
-                    Remover
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <ManualInstallmentsEditor
+          items={manualInstallments}
+          onChange={setManualInstallments}
+          disabled={isLoading}
+        />
       )}
 
       <DebtAttachmentInput
