@@ -846,6 +846,7 @@ export type PlannedDebtLineSource =
   | "PLANNED"
   | "RECURRING_PAYMENT"
   | "PLANNED_EXPENSE"
+  | "DEBT"
 
 export type PlannedDebtLine = {
   id: string

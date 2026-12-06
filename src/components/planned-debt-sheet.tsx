@@ -493,7 +493,10 @@ export const PlannedDebtSheet = ({
               {workbook.lines.length}
             </p>
             <p className="mt-0.5 text-[11px] text-muted">
-              {workbook.lines.filter((line) => line.locked).length} conta(s) fixa(s)
+              {workbook.lines.filter((line) => line.source === "RECURRING_PAYMENT").length}{" "}
+              conta(s) fixa(s) ·{" "}
+              {workbook.lines.filter((line) => line.source === "DEBT").length}{" "}
+              dívida(s)
             </p>
           </article>
           <article className="rounded-xl border border-border/70 bg-background/80 px-3 py-3">
@@ -671,13 +674,25 @@ export const PlannedDebtSheet = ({
                     >
                       {isLocked ? (
                         <div className="flex items-center gap-2 px-2 py-2">
-                          <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-100">
-                            {line.title}
-                          </span>
+                          {line.source === "DEBT" && line.sourceId ? (
+                            <Link
+                              href={`/financeiro/dividas/${line.sourceId}`}
+                              className="truncate text-sm font-medium text-slate-700 hover:text-accent hover:underline dark:text-slate-100"
+                              title="Abrir dívida"
+                            >
+                              {line.title}
+                            </Link>
+                          ) : (
+                            <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-100">
+                              {line.title}
+                            </span>
+                          )}
                           <span className="shrink-0 rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-700/80 dark:text-slate-300">
                             {line.source === "PLANNED_EXPENSE"
                               ? "Previsto"
-                              : "Fixa"}
+                              : line.source === "DEBT"
+                                ? "Dívida"
+                                : "Fixa"}
                           </span>
                         </div>
                       ) : (
@@ -733,7 +748,9 @@ export const PlannedDebtSheet = ({
                         <p className="px-1 text-center text-[10px] font-medium uppercase tracking-wide text-muted">
                           {line.source === "PLANNED_EXPENSE"
                             ? "Previsto"
-                            : "Conta fixa"}
+                            : line.source === "DEBT"
+                              ? "Dívida"
+                              : "Conta fixa"}
                         </p>
                       ) : (
                         <div className="flex items-center justify-center gap-1">
