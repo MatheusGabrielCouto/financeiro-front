@@ -40,3 +40,11 @@ export const getCurrentMonthYear = () => {
     year: now.getFullYear(),
   }
 }
+
+/** "YYYY-MM" do mês informado (1-12), pronto para <input type="month">. */
+export const toMonthInputValue = (month: number, year: number) =>
+  `${year}-${String(month).padStart(2, "0")}`
+
+/** "YYYY-MM" do mês seguinte ao informado (1-12). */
+export const nextMonthInputValue = (month: number, year: number) =>
+  month === 12 ? toMonthInputValue(1, year + 1) : toMonthInputValue(month + 1, year)

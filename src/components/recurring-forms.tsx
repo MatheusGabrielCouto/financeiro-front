@@ -10,6 +10,11 @@ type RecurringFormsProps = {
   categories: Category[]
 }
 
+type CreateRecurringPaymentFormProps = RecurringFormsProps & {
+  /** "YYYY-MM" que o formulário abre como mês de início (ex.: o mês em exibição). */
+  defaultStartMonth?: string
+}
+
 export const CreateRecurringIncomeForm = () => {
   const router = useRouter()
   const [title, setTitle] = useState("")
@@ -112,12 +117,14 @@ export const CreateRecurringIncomeForm = () => {
 
 export const CreateRecurringPaymentForm = ({
   categories,
-}: RecurringFormsProps) => {
+  defaultStartMonth,
+}: CreateRecurringPaymentFormProps) => {
   const router = useRouter()
   const [title, setTitle] = useState("")
   const [value, setValue] = useState(0)
   const [dayOfMonth, setDayOfMonth] = useState("10")
   const [categoryId, setCategoryId] = useState("")
+  const [startMonth, setStartMonth] = useState(defaultStartMonth ?? "")
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -141,6 +148,7 @@ export const CreateRecurringPaymentForm = ({
           value,
           dayOfMonth: Number(dayOfMonth),
           categoryId: categoryId || null,
+          startMonth: startMonth || null,
         }),
       })
 
@@ -202,6 +210,20 @@ export const CreateRecurringPaymentForm = ({
           />
         </label>
       </div>
+      <label className="block space-y-1">
+        <span className="text-sm font-medium">Começa a cobrar em</span>
+        <input
+          type="month"
+          value={startMonth}
+          onChange={(event) => setStartMonth(event.target.value)}
+          className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+          aria-label="Mês de início da conta fixa"
+        />
+        <span className="block text-xs text-muted">
+          Deixe em branco para valer desde já. Antes desse mês a conta não entra
+          nos totais.
+        </span>
+      </label>
       <label className="block space-y-1">
         <span className="text-sm font-medium">Categoria</span>
         <CategorySearchSelect

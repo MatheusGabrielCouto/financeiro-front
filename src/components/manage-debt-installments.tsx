@@ -14,7 +14,12 @@ import {
   uploadDebtAttachment,
 } from "@/lib/debt-attachment"
 import { formatCurrency, formatDate } from "@/lib/format"
-import type { DebtAttachment, Installment, InterestRateType } from "@/lib/types"
+import type {
+  DebtAttachment,
+  Installment,
+  InstallmentStatus,
+  InterestRateType,
+} from "@/lib/types"
 
 type ManageDebtInstallmentsProps = {
   debtId: string
@@ -81,6 +86,7 @@ export const ManageDebtInstallments = ({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState(0)
   const [editDate, setEditDate] = useState("")
+  const [editStatus, setEditStatus] = useState<InstallmentStatus>("SCHEDULE")
   const [editError, setEditError] = useState<string | null>(null)
   const [isEditLoading, setIsEditLoading] = useState(false)
 
@@ -99,6 +105,7 @@ export const ManageDebtInstallments = ({
     setEditingId(installment.id)
     setEditValue(installment.value)
     setEditDate(toDateInputValue(installment.dateTransaction))
+    setEditStatus(installment.status)
     setEditError(null)
   }
 
@@ -108,14 +115,20 @@ export const ManageDebtInstallments = ({
     setEditError(null)
   }
 
-  const handleSaveEdit = async (installmentId: string) => {
-    if (editValue <= 0) {
-      setEditError("Informe um valor maior que zero")
-      return
-    }
-    if (!editDate) {
-      setEditError("Informe a data de vencimento")
-      return
+  const handleSaveEdit = async (installment: Installment) => {
+    const installmentId = installment.id
+    // Parcela paga que continua paga: só o status pode mudar (o backend bloqueia valor/data).
+    const fieldsLocked = installment.status === "PAY" && editStatus === "PAY"
+
+    if (!fieldsLocked) {
+      if (editValue <= 0) {
+        setEditError("Informe um valor maior que zero")
+        return
+      }
+      if (!editDate) {
+        setEditError("Informe a data de vencimento")
+        return
+      }
     }
 
     setIsEditLoading(true)
@@ -125,7 +138,10 @@ export const ManageDebtInstallments = ({
       const response = await fetch(`/api/proxy/installment/${installmentId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ value: editValue, date: editDate }),
+        body: JSON.stringify({
+          status: editStatus,
+          ...(fieldsLocked ? {} : { value: editValue, date: editDate }),
+        }),
       })
 
       if (!response.ok) {
@@ -275,8 +291,8 @@ export const ManageDebtInstallments = ({
       <div className="border-b border-border px-5 py-4">
         <h2 className="text-base font-semibold">Parcelas</h2>
         <p className="text-sm text-muted">
-          Edite valor e vencimento das parcelas em aberto, anexe o boleto de
-          cada uma ou adicione novas.
+          Edite valor, vencimento e status das parcelas, anexe o boleto de cada
+          uma ou adicione novas.
         </p>
       </div>
 
@@ -320,6 +336,7 @@ export const ManageDebtInstallments = ({
               {sorted.map((installment) => {
                 const isPaid = installment.status === "PAY"
                 const isEditing = editingId === installment.id
+                const fieldsLocked = isEditing && isPaid && editStatus === "PAY"
                 const boleto = boletoByInstallment.get(installment.id)
                 const isUploadingBoleto = uploadingBoletoId === installment.id
 
@@ -330,7 +347,7 @@ export const ManageDebtInstallments = ({
                   >
                     <td className="px-3 py-3 font-medium">{installment.order}</td>
                     <td className="px-3 py-3">
-                      {isEditing ? (
+                      {isEditing && !fieldsLocked ? (
                         <input
                           type="date"
                           value={editDate}
@@ -346,7 +363,7 @@ export const ManageDebtInstallments = ({
                       )}
                     </td>
                     <td className="px-3 py-3 font-semibold tabular-nums">
-                      {isEditing ? (
+                      {isEditing && !fieldsLocked ? (
                         <CurrencyInput
                           value={editValue}
                           onValueChange={setEditValue}
@@ -368,7 +385,22 @@ export const ManageDebtInstallments = ({
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      <StatusBadge status={installment.status} />
+                      {isEditing ? (
+                        <select
+                          value={editStatus}
+                          onChange={(event) =>
+                            setEditStatus(event.target.value as InstallmentStatus)
+                          }
+                          disabled={isEditLoading}
+                          className="w-full min-w-[8rem] rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm outline-none ring-accent focus:ring-2"
+                          aria-label={`Status da parcela ${installment.order}`}
+                        >
+                          <option value="SCHEDULE">A pagar</option>
+                          <option value="PAY">Paga</option>
+                        </select>
+                      ) : (
+                        <StatusBadge status={installment.status} />
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       {boleto ? (
@@ -412,14 +444,12 @@ export const ManageDebtInstallments = ({
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      {isPaid ? (
-                        <span className="text-xs text-muted">—</span>
-                      ) : isEditing ? (
+                      {isEditing ? (
                         <div className="flex flex-col gap-2">
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
-                              onClick={() => handleSaveEdit(installment.id)}
+                              onClick={() => handleSaveEdit(installment)}
                               disabled={isEditLoading}
                               className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover disabled:opacity-60"
                               aria-label={`Salvar parcela ${installment.order}`}
@@ -436,6 +466,10 @@ export const ManageDebtInstallments = ({
                               Cancelar
                             </button>
                           </div>
+                          <p className="max-w-[14rem] text-[11px] text-muted">
+                            Trocar o status aqui só muda a marcação da parcela:
+                            não lança pagamento nem altera o saldo.
+                          </p>
                           {editError ? (
                             <p className="text-xs text-danger" role="alert">
                               {editError}
@@ -452,17 +486,19 @@ export const ManageDebtInstallments = ({
                           >
                             Editar
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeleteError(null)
-                              setDeleteTarget(installment)
-                            }}
-                            className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/50"
-                            aria-label={`Remover parcela ${installment.order}`}
-                          >
-                            Remover
-                          </button>
+                          {!isPaid ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null)
+                                setDeleteTarget(installment)
+                              }}
+                              className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/50"
+                              aria-label={`Remover parcela ${installment.order}`}
+                            >
+                              Remover
+                            </button>
+                          ) : null}
                         </div>
                       )}
                     </td>

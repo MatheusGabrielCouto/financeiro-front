@@ -5,7 +5,7 @@ import { FormEvent, useMemo, useState } from "react"
 import { CurrencyInput } from "@/components/currency-input"
 import { DebtAttachmentInput } from "@/components/debt-attachment-input"
 import { uploadDebtAttachment } from "@/lib/debt-attachment"
-import { formatCurrency } from "@/lib/format"
+import { formatCurrency, toMonthInputValue } from "@/lib/format"
 import type {
   InstallmentStatus,
   InterestRateType,
@@ -20,7 +20,23 @@ type ManualInstallment = {
 
 type Mode = "manual" | "recurrence"
 
-export const CreateDebtForm = () => {
+type CreateDebtFormProps = {
+  /** "YYYY-MM" para já abrir o formulário com o mês de início escolhido (ex.: mês que vem). */
+  defaultStartMonth?: string
+}
+
+const MONTH_INPUT_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
+
+/** Mesmo critério do backend: próxima ocorrência do dia a partir de hoje. */
+const getAutomaticStartMonth = (dayOfMonth: string) => {
+  const now = new Date()
+  const day = Number(dayOfMonth)
+  const passed = Number.isFinite(day) && day > 0 && day <= now.getDate()
+  const target = new Date(now.getFullYear(), now.getMonth() + (passed ? 1 : 0), 1)
+  return toMonthInputValue(target.getMonth() + 1, target.getFullYear())
+}
+
+export const CreateDebtForm = ({ defaultStartMonth }: CreateDebtFormProps) => {
   const router = useRouter()
   const [mode, setMode] = useState<Mode>("recurrence")
   const [title, setTitle] = useState("")
@@ -34,6 +50,11 @@ export const CreateDebtForm = () => {
   const [dayOfMonth, setDayOfMonth] = useState("10")
   const [dayOfWeek, setDayOfWeek] = useState("1")
   const [month, setMonth] = useState("1")
+  const [startMonthOverride, setStartMonthOverride] = useState(
+    defaultStartMonth && MONTH_INPUT_PATTERN.test(defaultStartMonth)
+      ? defaultStartMonth
+      : ""
+  )
   const [manualInstallments, setManualInstallments] = useState<ManualInstallment[]>([
     {
       value: 0,
@@ -49,6 +70,17 @@ export const CreateDebtForm = () => {
   const needsDayOfMonth = recurrence === "MONTHLY" || recurrence === "YEARLY"
   const needsDayOfWeek = recurrence === "WEEKLY"
   const needsMonth = recurrence === "YEARLY"
+
+  const now = new Date()
+  const currentMonthValue = toMonthInputValue(now.getMonth() + 1, now.getFullYear())
+  // Enquanto a pessoa não escolher, o mês de início acompanha o dia informado (próxima ocorrência).
+  const startMonth =
+    startMonthOverride ||
+    getAutomaticStartMonth(recurrence === "MONTHLY" ? dayOfMonth : "")
+  const startMonthLabel =
+    startMonth > currentMonthValue
+      ? "Cobrança começa no mês escolhido."
+      : "Começa na próxima data a partir de hoje."
 
   const totalManual = useMemo(
     () => manualInstallments.reduce((sum, item) => sum + (item.value || 0), 0),
@@ -121,6 +153,7 @@ export const CreateDebtForm = () => {
             ...(needsDayOfMonth ? { dayOfMonth } : {}),
             ...(needsDayOfWeek ? { dayOfWeek: Number(dayOfWeek) } : {}),
             ...(needsMonth ? { month: Number(month) } : {}),
+            ...(recurrence !== "YEARLY" ? { startMonth } : {}),
           }),
         })
       } else {
@@ -313,6 +346,36 @@ export const CreateDebtForm = () => {
               <option value="YEARLY">Anual</option>
             </select>
           </label>
+
+          {recurrence !== "YEARLY" ? (
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Mês de início da cobrança</span>
+            <input
+              required
+              type="month"
+              min={currentMonthValue}
+              value={startMonth}
+              onChange={(event) => setStartMonthOverride(event.target.value)}
+              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+              aria-label="Mês de início da cobrança"
+            />
+            <span className="block text-xs text-muted">
+              {startMonthLabel}{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+                  setStartMonthOverride(
+                    toMonthInputValue(next.getMonth() + 1, next.getFullYear())
+                  )
+                }}
+                className="font-semibold text-accent hover:underline"
+              >
+                Usar mês que vem
+              </button>
+            </span>
+          </label>
+          ) : null}
 
           {needsDayOfMonth ? (
             <label className="block space-y-1.5">

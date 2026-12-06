@@ -30,12 +30,24 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
       suppressHydrationWarning
       className={`${manrope.variable} ${sora.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
+      <body className="min-h-full flex flex-col font-sans">
+        {/*
+          Aplica o tema salvo antes do primeiro desenho, para não piscar no claro.
+          Vai como HTML cru (e não como <script> do React): o navegador executa o
+          script de forma síncrona ao ler o HTML do servidor, e o React 19 não
+          avisa "script tag while rendering" porque não cria o elemento no cliente.
+          next/script (beforeInteractive) não serve aqui: ele enfileira o código e
+          só roda depois que os chunks do Next carregam, causando flash.
+        */}
+        <div
+          hidden
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `<script>${THEME_BOOTSTRAP_SCRIPT}</script>`,
+          }}
         />
-      </head>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+        {children}
+      </body>
     </html>
   )
 }

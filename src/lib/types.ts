@@ -937,6 +937,8 @@ export type RecurringPayment = {
   value: number
   dayOfMonth: number
   lastProcessedAt: string | null
+  /** "YYYY-MM" do mês em que a cobrança começa; null = vale desde sempre. */
+  startMonth?: string | null
   userId: string
   categoryId: string | null
   createdAt: string
@@ -958,6 +960,8 @@ export type CreateRecurringPaymentBody = {
   value: number
   dayOfMonth: number
   categoryId?: string | null
+  /** "YYYY-MM": mês em que a cobrança começa. */
+  startMonth?: string | null
 }
 
 export type CreateRecurringIncomeBody = {

@@ -1,7 +1,13 @@
 import Link from "next/link"
 import { CreateDebtForm } from "@/components/create-debt-form"
 
-const NovaDividaPage = () => {
+type NovaDividaPageProps = {
+  searchParams: Promise<{ inicio?: string }>
+}
+
+const NovaDividaPage = async ({ searchParams }: NovaDividaPageProps) => {
+  const { inicio } = await searchParams
+
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-border/80 bg-surface p-5 shadow-sm shadow-slate-200/40 md:p-6">
@@ -19,7 +25,7 @@ const NovaDividaPage = () => {
         </p>
       </section>
 
-      <CreateDebtForm />
+      <CreateDebtForm defaultStartMonth={inicio} />
     </div>
   )
 }
