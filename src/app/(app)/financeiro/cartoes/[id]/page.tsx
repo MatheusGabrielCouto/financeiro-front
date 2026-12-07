@@ -40,6 +40,7 @@ const describeInvoice = (
 ): { label: string; tone: Tone } | null => {
   const { imported } = invoice
   if (imported) {
+    if (!imported.paidKnown) return { label: "Histórico", tone: "neutral" }
     if (imported.remaining === 0) return { label: "Quitada", tone: "success" }
     if (!imported.isLatest) {
       return { label: "Saldo passou para a fatura seguinte", tone: "neutral" }
@@ -149,7 +150,7 @@ const CartaoDetailPage = async ({
               ) : null}
             </div>
 
-            {imported ? (
+            {imported?.paidKnown ? (
               <div className="mt-auto pt-5">
                 <div className="h-1.5 overflow-hidden rounded-full bg-border/60" aria-hidden="true">
                   <div className="h-full rounded-full bg-success" style={{ width: `${paidShare}%` }} />

@@ -7,6 +7,7 @@ export type CardMonthState =
   | "partial"
   | "carried" // o que faltava passou para a fatura seguinte
   | "paid"
+  | "history" // mês antigo sem a fatura seguinte: não dá para saber o que foi pago
 
 export type CardMonthInvoice = {
   cardId: string
@@ -39,6 +40,7 @@ const resolveState = (
 ): CardMonthState => {
   const { imported } = invoice
   if (imported) {
+    if (!imported.paidKnown) return "history"
     if (imported.remaining === 0) return "paid"
     if (!imported.isLatest) return "carried"
     return imported.paid > 0 ? "partial" : "open"

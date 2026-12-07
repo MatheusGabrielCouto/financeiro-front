@@ -11,6 +11,7 @@ const STATE_LABEL: Record<CardMonthState, string> = {
   partial: "Paga em parte",
   carried: "Saldo passou adiante",
   paid: "Paga",
+  history: "Histórico",
 }
 
 const STATE_CLASS: Record<CardMonthState, string> = {
@@ -19,6 +20,7 @@ const STATE_CLASS: Record<CardMonthState, string> = {
   partial: "bg-warning/15 text-warning",
   carried: "bg-accent-soft text-foreground",
   paid: "bg-success/15 text-success",
+  history: "bg-accent-soft text-foreground",
 }
 
 export const CardMonthInvoices = ({

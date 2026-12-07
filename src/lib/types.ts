@@ -1286,6 +1286,9 @@ export type ImportedCardInvoice = {
   paid: number
   remaining: number
   isLatest: boolean
+  /** Falso quando falta a fatura seguinte para saber quanto foi pago */
+  paidKnown: boolean
+  paidFromNextInvoice: boolean
   minimumPayment: number | null
   financingMin: number | null
   financingMax: number | null
@@ -1315,6 +1318,8 @@ export type CardInvoicePreview = {
   }>
   charges: Array<{ description: string; value: number }>
   blockingReason: string | null
+  /** Fatura mais recente já importada, quando a do PDF é anterior a ela */
+  historyBefore: { month: number; year: number } | null
   manualPending: { count: number; total: number }
 }
 

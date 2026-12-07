@@ -89,9 +89,11 @@ export const CardInvoicePayments = ({
           Pagamento da fatura
         </h3>
         <p className="mt-0.5 text-sm text-muted">
-          {invoice.paid > 0 && invoice.remaining > 0
-            ? "O restante foi para o mês seguinte, ainda sem juros. Eles entram quando você importar a próxima fatura."
-            : "Pagou só uma parte? O restante vai para o mês seguinte."}
+          {!invoice.isLatest
+            ? "Fatura de um mês anterior."
+            : invoice.paid > 0 && invoice.remaining > 0
+              ? "O restante foi para o mês seguinte, ainda sem juros. Eles entram quando você importar a próxima fatura."
+              : "Pagou só uma parte? O restante vai para o mês seguinte."}
         </p>
       </div>
 
@@ -127,8 +129,15 @@ export const CardInvoicePayments = ({
 
       {!invoice.isLatest ? (
         <p className="text-sm text-muted">
-          Há uma fatura mais recente importada; o que faltava desta passou para
-          ela.
+          {!invoice.paidKnown
+            ? "Importe a fatura do mês seguinte para ver quanto desta foi pago."
+            : invoice.paidFromNextInvoice
+              ? `A fatura seguinte mostra ${formatCurrency(invoice.paid)} pagos desta${
+                  invoice.remaining > 0
+                    ? `; os ${formatCurrency(invoice.remaining)} restantes passaram para ela.`
+                    : "."
+                }`
+              : "Há uma fatura mais recente importada; o que faltava desta passou para ela."}
         </p>
       ) : invoice.remaining > 0 ? (
         <form onSubmit={handleSubmit} className="space-y-3">

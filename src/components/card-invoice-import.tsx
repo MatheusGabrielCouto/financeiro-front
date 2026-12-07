@@ -103,8 +103,8 @@ export const CardInvoiceImport = ({ cardId }: CardInvoiceImportProps) => {
           Importar fatura
         </h3>
         <p className="mt-0.5 text-sm text-muted">
-          Envie o PDF do Sicredi quando a fatura fechar. Você confere antes de
-          gravar.
+          Envie o PDF do Sicredi quando a fatura fechar, ou o de um mês anterior
+          para guardar o histórico. Você confere antes de gravar.
         </p>
       </div>
 
@@ -163,10 +163,23 @@ export const CardInvoiceImport = ({ cardId }: CardInvoiceImportProps) => {
               Vence em {formatDate(`${preview.dueDate}T12:00:00.000Z`)} · cartão
               final {preview.cardDigits}
             </p>
-            <p className="text-muted">
-              Parcelas nos próximos meses: {formatCurrency(preview.futureTotal)}
-            </p>
-            {preview.previousPayments > 0 ? (
+            {preview.historyBefore ? null : (
+              <p className="text-muted">
+                Parcelas nos próximos meses:{" "}
+                {formatCurrency(preview.futureTotal)}
+              </p>
+            )}
+            {preview.historyBefore && !preview.blockingReason ? (
+              <p className="mt-2">
+                É anterior à fatura de{" "}
+                {formatMonthLabel(
+                  preview.historyBefore.month,
+                  preview.historyBefore.year
+                )}
+                , então entra como histórico: não mexe no saldo, no limite nem no
+                que está em aberto.
+              </p>
+            ) : preview.previousPayments > 0 ? (
               <p className="text-muted">
                 O PDF mostra {formatCurrency(preview.previousPayments)} pagos da
                 fatura anterior. Importar não mexe no seu saldo.

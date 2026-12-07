@@ -14,7 +14,7 @@ type CardInvoiceLinesProps = {
 type Kind = "installment" | "single" | "adjustment"
 
 // Linhas que não são compras: saldo anterior, juros, tarifas, estornos
-const ADJUSTMENT_TITLE = /^(iof|encargos|cob |cred |ajuste|saldo )/i
+const ADJUSTMENT_TITLE = /^(iof|encargos|juros|cob |cred |ajuste|saldo )/i
 
 const kindOf = (item: CreditCardInvoiceItem): Kind => {
   if (item.value < 0 || ADJUSTMENT_TITLE.test(item.debtTitle)) return "adjustment"
