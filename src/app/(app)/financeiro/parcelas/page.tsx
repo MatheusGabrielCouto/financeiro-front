@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
+import { CardMonthInvoices } from "@/components/card-month-invoices"
 import { DebtAttachmentLink } from "@/components/debt-attachment-link"
 import { MonthYearFilter } from "@/components/month-year-filter"
 import { OverdueInterestHint } from "@/components/overdue-interest-hint"
@@ -15,7 +16,7 @@ import {
   getCurrentMonthYear,
 } from "@/lib/format"
 import { getDetails, getInstallments } from "@/lib/finance-api"
-import { buildCreditCardInvoiceAlerts } from "@/lib/credit-card-alerts"
+import { getCardMonthInvoices } from "@/lib/card-month-invoices"
 import {
   buildPayableItems,
   getPayableTone,
@@ -95,15 +96,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    const cardInvoiceAlerts = await buildCreditCardInvoiceAlerts({
-      month,
-      year,
-      today,
-    })
-    const cardInvoicesTotal = cardInvoiceAlerts.reduce(
-      (sum, item) => sum + item.pendingTotal,
-      0
-    )
+    const cardInvoices = await getCardMonthInvoices(month, year, today)
 
     const allItems = buildPayableItems({
       month,
@@ -127,11 +120,25 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
     const paidItems = allItems.filter((item) => item.status === "PAY")
     const overdueItems = pendingItems.filter((item) => item.isOverdue)
 
-    const scheduledTotal = pendingItems.reduce(
-      (sum, item) => sum + item.value,
-      0
+    // As faturas de cartão entram nos totais para o mês refletir tudo que sai
+    const pendingInvoices = cardInvoices.filter(
+      (item) => item.pending > 0
     )
-    const paidTotal = paidItems.reduce((sum, item) => sum + item.value, 0)
+    const paidInvoices = cardInvoices.filter((item) => item.paid > 0)
+    const overdueCount =
+      overdueItems.length +
+      cardInvoices.filter((item) => item.isOverdue).length
+    const scheduledTotal =
+      pendingItems.reduce((sum, item) => sum + item.value, 0) +
+      pendingInvoices.reduce((sum, item) => sum + item.pending, 0)
+    const paidTotal =
+      paidItems.reduce((sum, item) => sum + item.value, 0) +
+      paidInvoices.reduce((sum, item) => sum + item.paid, 0)
+    const visibleInvoices = cardInvoices.filter((item) => {
+      if (status === "pendentes") return item.pending > 0
+      if (status === "pagas") return item.paid > 0
+      return true
+    })
     const monthTotal = scheduledTotal + paidTotal
     const progress =
       monthTotal > 0 ? Math.round((paidTotal / monthTotal) * 100) : 100
@@ -168,7 +175,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                   {monthLabel}
                 </h1>
                 <p className="mt-2 text-sm text-slate-300">
-                  Parcelas, contas, previstos e aportes — pague direto daqui ou
+                  Faturas, parcelas, contas, previstos e aportes. Pague direto daqui ou
                   acompanhe no calendário.
                 </p>
               </div>
@@ -204,7 +211,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                   {formatCurrency(scheduledTotal)}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  {pendingItems.length} pendência(s)
+                  {pendingItems.length + pendingInvoices.length} pendência(s)
                 </p>
               </article>
               <article className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
@@ -213,7 +220,7 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                   {formatCurrency(paidTotal)}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  {paidItems.length} quitada(s)
+                  {paidItems.length + paidInvoices.length} pagamento(s)
                 </p>
               </article>
               <article className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
@@ -222,20 +229,20 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
                   {formatCurrency(monthTotal)}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  {allItems.length} item(ns)
+                  {allItems.length + cardInvoices.length} item(ns), com cartão
                 </p>
               </article>
               <article className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
                 <p className="text-xs text-slate-300">Atrasadas</p>
                 <p
                   className={`mt-1 font-[family-name:var(--font-display)] text-2xl font-semibold tabular-nums ${
-                    overdueItems.length > 0 ? "text-red-300" : "text-teal-200"
+                    overdueCount > 0 ? "text-red-300" : "text-teal-200"
                   }`}
                 >
-                  {overdueItems.length}
+                  {overdueCount}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  {overdueItems.length === 0
+                  {overdueCount === 0
                     ? "Em dia"
                     : "Pedem atenção agora"}
                 </p>
@@ -259,87 +266,9 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
           </div>
         </section>
 
-        {cardInvoiceAlerts.length > 0 &&
-        (status === "todas" || status === "pendentes") &&
+        {visibleInvoices.length > 0 &&
         (tipo === "todos" || tipo === "parcelas") ? (
-          <section className="overflow-hidden rounded-3xl border border-border/70 bg-surface shadow-sm shadow-slate-200/40">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4 md:px-6">
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight">
-                  Faturas de cartão
-                </h2>
-                <p className="mt-0.5 text-sm text-muted">
-                  {cardInvoiceAlerts.length} fatura(s) ·{" "}
-                  {formatCurrency(cardInvoicesTotal)} em aberto
-                </p>
-              </div>
-              <Link
-                href="/financeiro/cartoes"
-                className="rounded-xl border border-border px-3 py-2 text-sm font-semibold transition hover:bg-slate-50 dark:hover:bg-slate-900/50"
-              >
-                Ver cartões
-              </Link>
-            </div>
-            <ul className="space-y-2.5 p-3 md:p-4">
-              {cardInvoiceAlerts.map((item) => (
-                <li
-                  key={item.id}
-                  className={`flex gap-3 rounded-2xl border bg-background/40 p-3.5 md:p-4 ${
-                    item.urgency === "overdue"
-                      ? "border-red-200/80 dark:border-red-900/50"
-                      : "border-border/70"
-                  }`}
-                >
-                  <span
-                    className={`mt-1 h-12 w-1 shrink-0 rounded-full ${
-                      item.urgency === "overdue"
-                        ? "bg-danger"
-                        : item.urgency === "today"
-                          ? "bg-amber-400"
-                          : "bg-accent"
-                    }`}
-                    aria-hidden
-                  />
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate font-semibold">
-                          Fatura · {item.cardName}
-                        </p>
-                        <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-accent dark:bg-teal-950/40">
-                          Cartão
-                        </span>
-                        {item.urgency === "overdue" ? (
-                          <span className="rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-medium text-danger dark:bg-red-950/40">
-                            Atrasada
-                          </span>
-                        ) : item.urgency === "today" ? (
-                          <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-warning dark:bg-amber-950/40">
-                            Vence hoje
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-1 text-sm text-muted">
-                        {item.itemCount} parcela(s) · vence em{" "}
-                        {formatDate(item.dueDate)}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold tabular-nums">
-                        {formatCurrency(item.pendingTotal)}
-                      </p>
-                      <Link
-                        href={item.href}
-                        className="rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition hover:bg-accent-hover"
-                      >
-                        Abrir fatura
-                      </Link>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <CardMonthInvoices invoices={visibleInvoices} />
         ) : null}
 
         <section className="overflow-hidden rounded-3xl border border-border/70 bg-surface shadow-sm shadow-slate-200/40">
@@ -410,17 +339,17 @@ const ParcelasPage = async ({ searchParams }: ParcelasPageProps) => {
             {allItems.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border px-4 py-14 text-center">
                 <p className="font-[family-name:var(--font-display)] text-lg font-semibold">
-                  {cardInvoiceAlerts.length > 0
+                  {cardInvoices.length > 0
                     ? "Sem parcelas fora do cartão"
                     : "Nada para pagar neste período"}
                 </p>
                 <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-                  {cardInvoiceAlerts.length > 0
-                    ? `Há ${cardInvoiceAlerts.length} fatura(s) de cartão acima. Dívidas sem cartão, contas fixas e previstos aparecem aqui.`
+                  {cardInvoices.length > 0
+                    ? `Há ${cardInvoices.length} fatura(s) de cartão acima. Dívidas sem cartão, contas fixas e previstos aparecem aqui.`
                     : `Não há parcelas, contas, previstos nem aportes em ${monthLabel}.`}
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  {cardInvoiceAlerts.length > 0 ? (
+                  {cardInvoices.length > 0 ? (
                     <Link
                       href="/financeiro/cartoes"
                       className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover"
