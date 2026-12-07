@@ -1110,12 +1110,14 @@ export type SpendingInsights = {
     recurring: number
     installments: number
     plannedExpenses?: number
+    card?: number
   }
   currentBreakdown: {
     variable: number
     recurring: number
     installments: number
     plannedExpenses?: number
+    card?: number
   }
   categoryAlerts: Array<{
     categoryId: string

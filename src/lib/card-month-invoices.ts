@@ -9,6 +9,22 @@ export type CardMonthState =
   | "paid"
   | "history" // mês antigo sem a fatura seguinte: não dá para saber o que foi pago
 
+export const CARD_STATE_LABEL: Record<CardMonthState, string> = {
+  preview: "Prévia",
+  open: "Em aberto",
+  partial: "Paga em parte",
+  carried: "Saldo passou adiante",
+  paid: "Paga",
+  history: "Histórico",
+}
+
+export type CardMonthTotals = {
+  /** O que ainda falta pagar das faturas do mês */
+  pending: number
+  /** Pago mais o que falta; o saldo que passou adiante conta no outro mês */
+  committed: number
+}
+
 export type CardMonthInvoice = {
   cardId: string
   cardName: string
@@ -81,6 +97,15 @@ const toMonthInvoice = (
     href: `/financeiro/cartoes/${card.id}?month=${month}&year=${year}`,
   }
 }
+
+export const sumCardMonth = (
+  invoices: CardMonthInvoice[]
+): CardMonthTotals => ({
+  pending: roundMoney(invoices.reduce((sum, item) => sum + item.pending, 0)),
+  committed: roundMoney(
+    invoices.reduce((sum, item) => sum + item.pending + item.paid, 0)
+  ),
+})
 
 /** Fatura de cada cartão que tem algum lançamento no mês */
 export const getCardMonthInvoices = async (

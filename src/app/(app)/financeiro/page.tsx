@@ -39,6 +39,10 @@ import {
   getPlannedDebtWorkbook,
   getRecurringIncomes,
 } from "@/lib/finance-api"
+import {
+  getCardMonthInvoices,
+  sumCardMonth,
+} from "@/lib/card-month-invoices"
 import { buildCreditCardInvoiceAlerts } from "@/lib/credit-card-alerts"
 import { findNavItem } from "@/lib/nav-registry"
 import { getPriorityNotificationCount } from "@/lib/notification-count"
@@ -49,7 +53,10 @@ type UpcomingItem = {
   title: string
   value: number
   dueDate: Date
-  kind: "installment" | "recurring" | "planned" | "investment"
+  kind: "installment" | "recurring" | "planned" | "investment" | "card"
+  /** Fatura de cartão: paga-se pela tela dela */
+  href?: string
+  isOverdue?: boolean
   status: "PAY" | "SCHEDULE"
   interestRate?: number
   interestRateType?: "MONTHLY" | "DAILY"
@@ -69,6 +76,8 @@ const loadFinanceHubData = async () => {
 
   const prevMonth = month === 1 ? 12 : month - 1
   const prevYear = month === 1 ? year - 1 : year
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
 
   const [
     amount,
@@ -82,6 +91,8 @@ const loadFinanceHubData = async () => {
     attentionCount,
     budgets,
     creditCards,
+    cardInvoices,
+    previousCardInvoices,
   ] = await Promise.all([
     getAmount(),
     getDetails(month, year),
@@ -94,7 +105,14 @@ const loadFinanceHubData = async () => {
     getPriorityNotificationCount(),
     getBudgets(month, year).catch(() => []),
     getCreditCards().catch(() => []),
+    getCardMonthInvoices(month, year, startOfToday).catch(() => []),
+    getCardMonthInvoices(prevMonth, prevYear, startOfToday).catch(() => []),
   ])
+
+  // A API de detalhes não inclui o cartão; ele é somado aqui
+  const cardTotals = sumCardMonth(cardInvoices)
+  const previousCardTotals = sumCardMonth(previousCardInvoices)
+  const pendingCardInvoices = cardInvoices.filter((item) => item.pending > 0)
 
   const creditCardSummaries = await Promise.all(
     creditCards.slice(0, 4).map(async (card) => {
@@ -183,17 +201,20 @@ const loadFinanceHubData = async () => {
     paidInstallmentsTotal +
     paidRecurringTotal +
     paidPlannedTotal +
-    paidInvestmentsTotal
+    paidInvestmentsTotal +
+    (cardTotals.committed - cardTotals.pending)
   const scheduledTotal =
     pendingInstallmentsTotal +
     pendingRecurringTotal +
     pendingPlannedTotal +
-    pendingInvestmentsTotal
+    pendingInvestmentsTotal +
+    cardTotals.pending
   const commitmentTotal =
     details.summary.debts +
     details.summary.recurringPayments +
     (details.summary.plannedExpensesOpen ?? 0) +
-    (details.summary.investmentAportes ?? 0)
+    (details.summary.investmentAportes ?? 0) +
+    cardTotals.committed
   const monthIncome =
     details.summary.totalIncome ??
     details.summary.recurringIncome + (details.summary.outrasEntradas ?? 0)
@@ -202,7 +223,8 @@ const loadFinanceHubData = async () => {
     details.summary.otherExpenses ??
     Math.max(0, monthOutflow - paidCommitments)
   const monthSurplus =
-    details.summary.balanceAfterExpenses ?? details.summary.netExpected
+    (details.summary.balanceAfterExpenses ?? details.summary.netExpected) -
+    cardTotals.pending
   const hasCommitments = commitmentTotal > 0 || scheduledTotal > 0
   const progress = hasCommitments
     ? Math.round((paidCommitments / Math.max(commitmentTotal, 1)) * 100)
@@ -215,10 +237,8 @@ const loadFinanceHubData = async () => {
     pendingInstallments.length +
     pendingRecurring.length +
     pendingPlanned.length +
-    pendingInvestments.length
-
-  const startOfToday = new Date()
-  startOfToday.setHours(0, 0, 0, 0)
+    pendingInvestments.length +
+    pendingCardInvoices.length
 
   const upcomingItems: UpcomingItem[] = [
     ...pendingInstallments.map((item) => ({
@@ -265,10 +285,24 @@ const loadFinanceHubData = async () => {
       kind: "investment" as const,
       status: "SCHEDULE" as const,
     })),
+    ...pendingCardInvoices.map((item) => ({
+      id: `card-${item.cardId}`,
+      entityId: item.cardId,
+      title: `Fatura ${item.cardName}`,
+      value: item.pending,
+      dueDate: item.dueDate,
+      kind: "card" as const,
+      status: "SCHEDULE" as const,
+      href: item.href,
+      isOverdue: item.isOverdue,
+    })),
   ].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
 
-  const overdueCount = upcomingItems.filter(
-    (item) => item.dueDate.getTime() < startOfToday.getTime()
+  // Prévia de fatura ainda não importada não conta como atraso
+  const overdueCount = upcomingItems.filter((item) =>
+    item.kind === "card"
+      ? item.isOverdue
+      : item.dueDate.getTime() < startOfToday.getTime()
   ).length
 
   const firstName = user?.name?.split(" ")[0] ?? "olá"
@@ -305,6 +339,12 @@ const loadFinanceHubData = async () => {
     {
       label: "Aportes",
       value: details.summary.investmentAportes ?? 0,
+      tone: "expense" as const,
+    },
+    {
+      // O que já foi pago da fatura está nos lançamentos do extrato
+      label: "Cartão (em aberto)",
+      value: cardTotals.pending,
       tone: "expense" as const,
     },
     {
@@ -345,6 +385,8 @@ const loadFinanceHubData = async () => {
     amount,
     details,
     previousDetails,
+    cardTotals,
+    previousCardTotals,
     projections,
     reserve,
     categories,
@@ -403,6 +445,8 @@ const FinanceiroPage = async () => {
     amount,
     details,
     previousDetails,
+    cardTotals,
+    previousCardTotals,
     projections,
     reserve,
     categories,
@@ -665,6 +709,8 @@ const FinanceiroPage = async () => {
             previousMonth={prevMonth}
             previousYear={prevYear}
             variant="home"
+            currentCards={cardTotals}
+            previousCards={previousCardTotals}
           />
         ) : null}
 
@@ -913,8 +959,8 @@ const FinanceiroPage = async () => {
                 <div className="rounded-xl bg-emerald-50 px-4 py-10 text-center dark:bg-emerald-950/40">
                   <p className="font-semibold text-success">Tudo em dia neste mês</p>
                   <p className="mt-1 text-sm text-muted">
-                    Não há parcelas, contas fixas nem gastos previstos pendentes
-                    para {monthLabel}.
+                    Não há parcelas, faturas, contas fixas nem gastos previstos
+                    pendentes para {monthLabel}.
                   </p>
                   <Link
                     href="/financeiro/gastos-previstos"
@@ -950,7 +996,9 @@ const FinanceiroPage = async () => {
                                 ? "Gasto previsto"
                                 : item.kind === "investment"
                                   ? "Investimento"
-                                  : "Parcela"}
+                                  : item.kind === "card"
+                                    ? "Cartão"
+                                    : "Parcela"}
                           </span>
                           {item.kind === "installment" ? (
                             <OverdueInterestHint
@@ -971,7 +1019,15 @@ const FinanceiroPage = async () => {
                         <p className="font-semibold tabular-nums">
                           {formatCurrency(item.value)}
                         </p>
-                        {item.kind === "installment" ? (
+                        {item.href ? (
+                          <Link
+                            href={item.href}
+                            className="rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition hover:bg-accent-hover"
+                            aria-label={`Abrir ${item.title}`}
+                          >
+                            Abrir
+                          </Link>
+                        ) : item.kind === "installment" ? (
                           <PayInstallmentButton
                             installmentId={item.entityId}
                             debtTitle={item.title}

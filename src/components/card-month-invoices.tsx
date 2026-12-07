@@ -1,18 +1,10 @@
 import Link from "next/link"
-import type {
-  CardMonthInvoice,
-  CardMonthState,
+import {
+  CARD_STATE_LABEL,
+  type CardMonthInvoice,
+  type CardMonthState,
 } from "@/lib/card-month-invoices"
 import { formatCurrency, formatDate } from "@/lib/format"
-
-const STATE_LABEL: Record<CardMonthState, string> = {
-  preview: "Prévia",
-  open: "Em aberto",
-  partial: "Paga em parte",
-  carried: "Saldo passou adiante",
-  paid: "Paga",
-  history: "Histórico",
-}
 
 const STATE_CLASS: Record<CardMonthState, string> = {
   preview: "bg-accent-soft text-foreground",
@@ -55,7 +47,7 @@ export const CardMonthInvoices = ({
                       : STATE_CLASS[invoice.state]
                   }`}
                 >
-                  {invoice.isOverdue ? "Atrasada" : STATE_LABEL[invoice.state]}
+                  {invoice.isOverdue ? "Atrasada" : CARD_STATE_LABEL[invoice.state]}
                 </span>
               </div>
               <p className="mt-1 text-sm text-muted">

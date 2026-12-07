@@ -1,4 +1,5 @@
 import type { ExpenseByCategoryItem, MonthDetails } from "@/lib/types"
+import type { CardMonthTotals } from "@/lib/card-month-invoices"
 import { buildMonthFlowBreakdown } from "@/lib/month-flow"
 
 export type CompareMetric = {
@@ -37,10 +38,12 @@ export const isDeltaPositive = (
 
 export const buildMonthCompareMetrics = (
   current: MonthDetails,
-  previous: MonthDetails
+  previous: MonthDetails,
+  currentCards?: CardMonthTotals,
+  previousCards?: CardMonthTotals
 ): CompareMetric[] => {
-  const currentFlow = buildMonthFlowBreakdown(current)
-  const previousFlow = buildMonthFlowBreakdown(previous)
+  const currentFlow = buildMonthFlowBreakdown(current, currentCards)
+  const previousFlow = buildMonthFlowBreakdown(previous, previousCards)
 
   return [
     {
@@ -61,7 +64,9 @@ export const buildMonthCompareMetrics = (
     {
       id: "open",
       label: "Em aberto",
-      hint: "Contas, parcelas e previstos",
+      hint: currentCards
+        ? "Contas, parcelas, cartão e previstos"
+        : "Contas, parcelas e previstos",
       current: currentFlow.openCommitments,
       previous: previousFlow.openCommitments,
       lowerIsBetter: true,

@@ -28,6 +28,8 @@ export type ReportPdfData = {
   recurrings: Array<{ title: string; value: number; detail: string }>
   debts: Array<{ title: string; value: number; detail: string }>
   planned: Array<{ title: string; value: number; detail: string }>
+  /** Faturas de cartão do mês; ausente nas telas que não somam o cartão */
+  cards?: Array<{ title: string; value: number; detail: string }>
 }
 
 type Rgb = [number, number, number]
@@ -203,7 +205,8 @@ const drawSurplusExplainer = (
   doc: jsPDF,
   summary: ReportPdfData["summary"],
   startY: number,
-  pageWidth: number
+  pageWidth: number,
+  includesCards: boolean
 ) => {
   const marginX = 16
   const width = pageWidth - marginX * 2
@@ -226,7 +229,7 @@ const drawSurplusExplainer = (
   doc.setTextColor(...C.ink)
   const lines = [
     `1) Receitas ${money(summary.income)} - ja pago no extrato ${money(summary.paidExpenses)} = ${money(summary.afterPaidOnly)}.`,
-    `2) Ainda falta pagar neste mes: ${money(summary.openCommitments)} (contas, parcelas e previstos em aberto).`,
+    `2) Ainda falta pagar neste mes: ${money(summary.openCommitments)} (contas, parcelas${includesCards ? ", cartao" : ""} e previstos em aberto).`,
     `3) Sobra prevista ${money(summary.surplus)} = depois de descontar o que ja saiu E o que ainda esta em aberto.`,
   ]
   let textY = y + 14
@@ -513,7 +516,7 @@ export const downloadReportPdf = ({
     pageWidth
   )
 
-  y = drawSurplusExplainer(doc, data.summary, y, pageWidth)
+  y = drawSurplusExplainer(doc, data.summary, y, pageWidth, Boolean(data.cards))
 
   y = ensureSpace(doc, y, 48)
   y = drawSectionTitle(doc, "Composicao do mes", y)
@@ -560,6 +563,15 @@ export const downloadReportPdf = ({
     y,
     "Nenhuma parcela neste mes."
   )
+  if (data.cards) {
+    y = drawItemsTable(
+      doc,
+      "Faturas de cartao",
+      data.cards,
+      y,
+      "Nenhuma fatura de cartao neste mes."
+    )
+  }
   drawItemsTable(
     doc,
     "Gastos previstos",

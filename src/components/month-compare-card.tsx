@@ -8,6 +8,7 @@ import {
   type CompareMetric,
 } from "@/lib/month-compare"
 import { formatCurrency, formatMonthLabel } from "@/lib/format"
+import type { CardMonthTotals } from "@/lib/card-month-invoices"
 import type { MonthDetails } from "@/lib/types"
 
 type MonthCompareCardProps = {
@@ -18,6 +19,8 @@ type MonthCompareCardProps = {
   previousMonth: number
   previousYear: number
   variant?: "home" | "reports"
+  currentCards?: CardMonthTotals
+  previousCards?: CardMonthTotals
 }
 
 const formatDelta = (delta: number | null) => {
@@ -106,8 +109,15 @@ export const MonthCompareCard = ({
   previousMonth,
   previousYear,
   variant = "home",
+  currentCards,
+  previousCards,
 }: MonthCompareCardProps) => {
-  const metrics = buildMonthCompareMetrics(current, previous)
+  const metrics = buildMonthCompareMetrics(
+    current,
+    previous,
+    currentCards,
+    previousCards
+  )
   const topCategories = buildTopCategoryCompare(
     current.expensesByCategory,
     previous.expensesByCategory,

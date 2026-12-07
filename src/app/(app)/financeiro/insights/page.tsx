@@ -202,6 +202,11 @@ const InsightsPage = async ({ searchParams }: InsightsPageProps) => {
         average: insights.averageBreakdown.recurring,
       },
       {
+        label: "Cartão",
+        current: insights.currentBreakdown.card ?? 0,
+        average: insights.averageBreakdown.card ?? 0,
+      },
+      {
         label: "Parcelas",
         current: insights.currentBreakdown.installments,
         average: insights.averageBreakdown.installments,

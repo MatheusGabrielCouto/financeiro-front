@@ -1,3 +1,4 @@
+import type { CardMonthTotals } from "@/lib/card-month-invoices"
 import type { MonthDetails } from "@/lib/types"
 
 export type MonthFlowBreakdown = {
@@ -8,6 +9,7 @@ export type MonthFlowBreakdown = {
   openDebts: number
   openPlanned: number
   openInvestments: number
+  openCards: number
   afterPaidOnly: number
   surplus: number
   structuralSurplus: number
@@ -20,8 +22,10 @@ export const pickIncome = (summary: MonthDetails["summary"]) =>
 export const pickSurplus = (summary: MonthDetails["summary"]) =>
   summary.balanceAfterExpenses ?? summary.netExpected
 
+/** `cards` entra só onde a tela soma o cartão: a API de detalhes não o inclui */
 export const buildMonthFlowBreakdown = (
-  details: MonthDetails
+  details: MonthDetails,
+  cards: CardMonthTotals = { pending: 0, committed: 0 }
 ): MonthFlowBreakdown => {
   const income = pickIncome(details.summary)
   const paidExpenses = details.summary.totalExpenses
@@ -42,7 +46,9 @@ export const buildMonthFlowBreakdown = (
     .filter((item) => item.status === "SCHEDULE")
     .reduce((sum, item) => sum + item.value, 0)
 
-  const openCommitments = openRecurring + openDebts + openPlanned + openInvestments
+  const openCards = cards.pending
+  const openCommitments =
+    openRecurring + openDebts + openPlanned + openInvestments + openCards
 
   return {
     income,
@@ -52,9 +58,11 @@ export const buildMonthFlowBreakdown = (
     openDebts,
     openPlanned,
     openInvestments,
+    openCards,
     afterPaidOnly: income - paidExpenses,
-    surplus: pickSurplus(details.summary),
+    surplus: pickSurplus(details.summary) - openCards,
     structuralSurplus:
-      details.summary.netStructural ?? details.summary.netExpected,
+      (details.summary.netStructural ?? details.summary.netExpected) -
+      cards.committed,
   }
 }

@@ -1,12 +1,18 @@
 import Link from "next/link"
 import { Suspense, type ReactNode } from "react"
 import { redirect } from "next/navigation"
+import { CardMonthInvoices } from "@/components/card-month-invoices"
 import { ColumnChart, SimpleBars } from "@/components/simple-bars"
 import { ExportDataButtons } from "@/components/export-data-buttons"
 import { MonthCompareCard } from "@/components/month-compare-card"
 import { MonthYearFilter } from "@/components/month-year-filter"
 import { MonthsFilter } from "@/components/months-filter"
 import { ApiError } from "@/lib/api-server"
+import {
+  CARD_STATE_LABEL,
+  getCardMonthInvoices,
+  sumCardMonth,
+} from "@/lib/card-month-invoices"
 import { formatCurrency, formatDate, getCurrentMonthYear } from "@/lib/format"
 import {
   getDetails,
@@ -227,25 +233,40 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
     const prevMonth = month === 1 ? 12 : month - 1
     const prevYear = month === 1 ? year - 1 : year
 
-    const [details, previousDetails, byCategoryTrend, byMonthTrend, evolution] =
-      await Promise.all([
-        getDetails(month, year),
-        getDetails(prevMonth, prevYear).catch(() => null),
-        getExpensesByCategory(months),
-        getExpensesByMonth(months),
-        getEvolution(months),
-      ])
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    const [
+      details,
+      previousDetails,
+      cardInvoices,
+      previousCardInvoices,
+      byCategoryTrend,
+      byMonthTrend,
+      evolution,
+    ] = await Promise.all([
+      getDetails(month, year),
+      getDetails(prevMonth, prevYear).catch(() => null),
+      getCardMonthInvoices(month, year, today),
+      getCardMonthInvoices(prevMonth, prevYear, today).catch(() => []),
+      getExpensesByCategory(months),
+      getExpensesByMonth(months),
+      getEvolution(months),
+    ])
 
     const summary = details.summary
-    const flow = buildMonthFlowBreakdown(details)
+    const cards = sumCardMonth(cardInvoices)
+    const previousCards = sumCardMonth(previousCardInvoices)
+    const flow = buildMonthFlowBreakdown(details, cards)
     const previousFlow = previousDetails
-      ? buildMonthFlowBreakdown(previousDetails)
+      ? buildMonthFlowBreakdown(previousDetails, previousCards)
       : null
     const totalIncome = flow.income
     const totalFixedOut =
       (summary.recurringPayments ?? 0) +
       (summary.debts ?? 0) +
-      (summary.plannedExpensesOpen ?? 0)
+      (summary.plannedExpensesOpen ?? 0) +
+      cards.committed
     const balanceChartMax = Math.max(totalIncome, totalFixedOut, 1)
     const monthLabel = `${MONTH_NAMES[month - 1]} ${year}`
     const balancePositive = flow.surplus >= 0
@@ -294,7 +315,7 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
         "Resumo",
         "Ainda em aberto",
         openCommitmentsTotal,
-        "Contas + parcelas + previstos não pagos",
+        "Contas + parcelas + cartão + previstos não pagos",
       ],
       [
         "Resumo",
@@ -339,6 +360,12 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
         item.debtTitle,
         item.value,
         item.status === "PAY" ? "Paga" : "Em aberto",
+      ]),
+      ...cardInvoices.map((item) => [
+        "Fatura de cartão",
+        item.cardName,
+        item.pending + item.paid,
+        CARD_STATE_LABEL[item.state],
       ]),
       ...plannedExpenses.map((item) => [
         "Previsto",
@@ -390,6 +417,11 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
         title: item.debtTitle,
         value: item.value,
         detail: item.status === "PAY" ? "Paga" : "Em aberto",
+      })),
+      cards: cardInvoices.map((item) => ({
+        title: item.cardName,
+        value: item.pending + item.paid,
+        detail: CARD_STATE_LABEL[item.state],
       })),
       planned: plannedExpenses.map((item) => ({
         title: item.title,
@@ -468,7 +500,7 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
                 {
                   label: "Em aberto",
                   value: flow.openCommitments,
-                  hint: "Contas + parcelas + previstos",
+                  hint: "Contas + parcelas + cartão + previstos",
                   className: "text-red-300",
                 },
                 {
@@ -511,6 +543,8 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
             previousMonth={prevMonth}
             previousYear={prevYear}
             variant="reports"
+            currentCards={cards}
+            previousCards={previousCards}
           />
         ) : null}
 
@@ -588,6 +622,13 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
                 value={summary.debts}
                 tone="danger"
               />
+              {cardInvoices.length > 0 ? (
+                <SummaryRow
+                  label="Fatura do cartão"
+                  value={cards.committed}
+                  tone="danger"
+                />
+              ) : null}
               <SummaryRow
                 label="Gastos previstos (em aberto)"
                 value={summary.plannedExpensesOpen ?? 0}
@@ -646,6 +687,10 @@ const RelatoriosPage = async ({ searchParams }: RelatoriosPageProps) => {
             </div>
           </article>
         </section>
+
+        {cardInvoices.length > 0 ? (
+          <CardMonthInvoices invoices={cardInvoices} />
+        ) : null}
 
         <section className="grid gap-4 lg:grid-cols-2">
           <BreakdownCard
