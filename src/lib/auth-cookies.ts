@@ -40,6 +40,21 @@ export const setAuthCookies = (
   })
 }
 
+export const setRefreshedCookies = (
+  response: NextResponse,
+  session: { accessToken: string; user: User }
+) => {
+  response.cookies.set(ACCESS_TOKEN_COOKIE, session.accessToken, {
+    ...baseCookieOptions,
+    maxAge: 60 * 60 * 24 * 7,
+  })
+
+  response.cookies.set(USER_COOKIE, JSON.stringify(session.user), {
+    ...baseCookieOptions,
+    maxAge: 60 * 60 * 24 * 7,
+  })
+}
+
 export const clearAuthCookies = (response: NextResponse) => {
   response.cookies.set(ACCESS_TOKEN_COOKIE, "", {
     ...baseCookieOptions,
