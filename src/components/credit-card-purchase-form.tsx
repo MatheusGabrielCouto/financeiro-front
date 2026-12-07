@@ -76,10 +76,7 @@ export const CreditCardPurchaseForm = ({
       className="space-y-4 overflow-hidden rounded-3xl border border-border/70 bg-surface p-5 shadow-sm shadow-slate-200/40"
     >
       <div className="border-b border-border/70 pb-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-          Lançamento
-        </p>
-        <h3 className="mt-1 font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight">
+        <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight">
           Nova compra
         </h3>
         <p className="mt-0.5 text-sm text-muted">

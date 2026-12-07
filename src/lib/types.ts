@@ -1264,6 +1264,9 @@ export type CreditCardInvoiceItem = {
   order: number
   dateTransaction: string
   debtTitle: string
+  debtDescription: string
+  purchaseDate: string
+  totalInstallments: number
 }
 
 export type CreditCardInvoice = {
@@ -1271,6 +1274,48 @@ export type CreditCardInvoice = {
   installments: CreditCardInvoiceItem[]
   dueDay: number
   closingDay: number
+  /** Preenchido quando a fatura do mês veio do PDF do banco */
+  imported: ImportedCardInvoice | null
+  usesImport: boolean
+}
+
+export type ImportedCardInvoice = {
+  id: string
+  total: number
+  dueDate: string
+  paid: number
+  remaining: number
+  isLatest: boolean
+  minimumPayment: number | null
+  financingMin: number | null
+  financingMax: number | null
+  installmentOffers: number[]
+  payments: Array<{
+    id: string
+    value: number
+    paidAt: string
+    debitedBalance: boolean
+  }>
+}
+
+export type CardInvoicePreview = {
+  cardDigits: string
+  dueDate: string
+  month: number
+  year: number
+  total: number
+  previousPayments: number
+  carriedBalance: number
+  futureTotal: number
+  items: Array<{
+    date: string
+    description: string
+    value: number
+    installment: { current: number; total: number } | null
+  }>
+  charges: Array<{ description: string; value: number }>
+  blockingReason: string | null
+  manualPending: { count: number; total: number }
 }
 
 export type CreditCardLimit = {
